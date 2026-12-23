@@ -188,7 +188,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             Button(
                 onClick = {
                     scope.launch {
-                        voiceEngine.konus("Sistem hazır. Emel doğal ses aktif.") { d -> durumMesaji = d }
+                        voiceEngine.konus("Günaydın Fatih... Sistemler hazır, GPS bağlantısı aktif. Yavuz Selim Mahallesi üç paftaya bölündü... Şu an birinci paftanın girişine rota çiziliyor. İyi görevler.") { d -> durumMesaji = d }
                     }
                 }
             ) {
