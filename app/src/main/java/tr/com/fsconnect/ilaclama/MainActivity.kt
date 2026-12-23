@@ -86,6 +86,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
     var dinliyor by remember { mutableStateOf(false) }
     var cizimModu by remember { mutableStateOf(false) }
     var gezinmeModu by remember { mutableStateOf(true) }
+    var geceModu by remember { mutableStateOf(false) }
     var mevcutKonum by remember { mutableStateOf(LatLng(37.5847, 36.9371)) }
 
     val cizimNoktalari = remember { mutableStateListOf<LatLng>() }
@@ -254,7 +255,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                         mapRef = map
                         map.setStyle(
                             Style.Builder().fromJson(
-                                """{"version":8,"sources":{"osm":{"type":"raster","tiles":["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],"tileSize":256,"attribution":"© OpenStreetMap"}},"layers":[{"id":"osm","type":"raster","source":"osm"}]}"""
+                                """{"version":8,"sources":{"osm":{"type":"raster","tiles":["https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"],"tileSize":256,"attribution":"© OpenStreetMap"}},"layers":[{"id":"osm","type":"raster","source":"osm"}]}"""
                             )
                         ) { style ->
                             styleRef = style
