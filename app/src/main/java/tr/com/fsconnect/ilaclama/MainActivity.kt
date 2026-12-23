@@ -283,9 +283,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                     getMapAsync { map ->
                         mapRef = map
                         map.setStyle(
-                            Style.Builder().fromJson(
-                                """{"version":8,"sources":{"osm":{"type":"raster","tiles":["https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"],"tileSize":256,"attribution":"© OpenStreetMap"}},"layers":[{"id":"osm","type":"raster","source":"osm"}]}"""
-                            )
+                            Style.Builder().fromUri(haritaStilUri(geceModu))
                         ) { style ->
                             styleRef = style
                             style.addSource(GeoJsonSource("draw-src", """{"type":"FeatureCollection","features":[]}"""))
