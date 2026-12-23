@@ -253,7 +253,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                         val temizMahalle = if (!sonuc.mahalle.isNullOrBlank() && sonuc.mahalle != "null") {
                             sonuc.mahalle
                         } else {
-                            text.replace(Regex("(?i)(mahallesi|mahalle|mah\.?|pafta|paftaya|böl|bol|bölün|2|3|4|iki|üç|dört|ilaçla|git|göster)"), "").trim()
+                            text.replace(Regex("(?i)(mahallesi|mahalle|mah\\.?|pafta|paftaya|böl|bol|bölün|2|3|4|iki|üç|dört|ilaçla|git|göster)"), "").trim()
                         }
                         if (temizMahalle.length >= 2) {
                             val mahalleAdi = temizMahalle
