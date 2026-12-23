@@ -86,6 +86,8 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
     var dinliyor by remember { mutableStateOf(false) }
     var cizimModu by remember { mutableStateOf(false) }
     var gezinmeModu by remember { mutableStateOf(true) }
+    var sesMenuAcik by remember { mutableStateOf(false) }
+    var seciliSes by remember { mutableStateOf(voiceEngine.aktifSes) }
     var geceModu by remember { mutableStateOf(true) }
 
     fun haritaStilJson(gece: Boolean): String = if (gece) {
@@ -331,6 +333,43 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         ) {
             Text(text = durumMesaji, color = Color.White, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
+            Box {
+                TextButton(onClick = { sesMenuAcik = true }) {
+                    Text(seciliSes, color = Color(0xFF93C5FD))
+                    Icon(
+                        imageVector = Icons.Default.ArrowDropDown,
+                        contentDescription = "Ses Seç",
+                        tint = Color(0xFF93C5FD)
+                    )
+                }
+                DropdownMenu(
+                    expanded = sesMenuAcik,
+                    onDismissRequest = { sesMenuAcik = false }
+                ) {
+                    voiceEngine.desteklenenSesler.forEach { sesAdi ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = if (sesAdi == seciliSes) "✓ $sesAdi" else sesAdi,
+                                    color = if (sesAdi == seciliSes) Color(0xFF38BDF8) else Color.Unspecified
+                                )
+                            },
+                            onClick = {
+                                seciliSes = sesAdi
+                                voiceEngine.sesSec(sesAdi)
+                                sesMenuAcik = false
+                                durumMesaji = "Ses değiştirildi: $sesAdi"
+                                scope.launch {
+                                    voiceEngine.konus("Merhaba Fatih... Şu an $sesAdi sesiyle konuşuyorum. Beğendiysen bu seste kalabilirim.") { d ->
+                                        durumMesaji = d
+                                    }
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.width(4.dp))
             Button(
                 onClick = {
                     scope.launch {
