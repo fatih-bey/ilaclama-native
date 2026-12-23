@@ -434,7 +434,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             Button(
                 onClick = {
                     scope.launch {
-                        voiceEngine.konus("Günaydın Fatih... Sistemler hazır. Şu an Yavuz Selim Mahallesi üç paftaya bölündü. İlaçlama pompasını açtığında haber ver, ben sokakları senin için tek tek takip edeceğim. Hazırsan başlayalım.") { d -> durumMesaji = d }
+                        voiceEngine.konus("Sistemler hazır, sineklere saldırabiliriz... Hehe.") { d -> durumMesaji = d }
                     }
                 }
             ) {
