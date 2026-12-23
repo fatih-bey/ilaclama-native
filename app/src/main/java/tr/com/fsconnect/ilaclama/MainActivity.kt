@@ -243,8 +243,20 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                     durumMesaji = "Algılandı: $text"
                     scope.launch {
                         val sonuc = AiAsistan.akilliCozumle(text)
-                        if (!sonuc.mahalle.isNullOrBlank()) {
-                            val mahalleAdi = sonuc.mahalle
+                        val hamKucuk = text.lowercase()
+                        val yakalananSayi = sonuc.paftaSayisi ?: when {
+                            "4" in hamKucuk || "dört" in hamKucuk || "dort" in hamKucuk -> 4
+                            "3" in hamKucuk || "üç" in hamKucuk || "uc" in hamKucuk -> 3
+                            "2" in hamKucuk || "iki" in hamKucuk -> 2
+                            else -> 0
+                        }
+                        val temizMahalle = if (!sonuc.mahalle.isNullOrBlank() && sonuc.mahalle != "null") {
+                            sonuc.mahalle
+                        } else {
+                            text.replace(Regex("(?i)(mahallesi|mahalle|mah\.?|pafta|paftaya|böl|bol|bölün|2|3|4|iki|üç|dört|ilaçla|git|göster)"), "").trim()
+                        }
+                        if (temizMahalle.length >= 2) {
+                            val mahalleAdi = temizMahalle
                             try {
                                 val geo = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                     val q = java.net.URLEncoder.encode("$mahalleAdi Mahallesi, Kahramanmaraş, Türkiye", "UTF-8")
@@ -266,8 +278,8 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                                 }
                             } catch (_: Exception) {}
                         }
-                        val cevap = if (sonuc.aksiyon == "bol_ve_baslat") {
-                            val sayi = sonuc.paftaSayisi ?: 2
+                        val cevap = if (sonuc.aksiyon == "bol_ve_baslat" || yakalananSayi in 2..4) {
+                            val sayi = if (yakalananSayi in 2..4) yakalananSayi else (sonuc.paftaSayisi ?: 2)
                             if (cizimNoktalari.size < 3) {
                                 val b = mapRef?.projection?.visibleRegion?.latLngBounds
                                 if (b != null) {
@@ -455,7 +467,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .navigationBarsPadding()
-                    .padding(start = 12.dp, bottom = 124.dp, end = 120.dp)
+                    .padding(start = 12.dp, bottom = 108.dp, end = 88.dp)
                     .horizontalScroll(rememberScrollState())
                     .background(Color(0xEE1E293B), RoundedCornerShape(16.dp))
                     .padding(horizontal = 8.dp, vertical = 6.dp),
@@ -524,22 +536,22 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
-                .padding(end = 16.dp, bottom = 124.dp),
+                .padding(end = 16.dp, bottom = 108.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.End
         ) {
-            ExtendedFloatingActionButton(
+            FloatingActionButton(
                 onClick = {
                     cizimModu = !cizimModu
                     if (cizimModu) {
                         gezinmeModu = false
-                        durumMesaji = "Kendim Çiz açıldı — Haritaya dokunarak köşe ekleyin"
+                        durumMesaji = "Kendim Çiz açık — Haritaya dokunarak köşe ekleyin"
                     }
                 },
-                icon = { Icon(Icons.Default.Polyline, contentDescription = "Kendim Çiz", tint = Color.White) },
-                text = { Text(if (cizimModu) "Çizim Açık" else "Kendim Çiz", color = Color.White) },
                 containerColor = if (cizimModu) Color(0xFFD97706) else Color(0xFF334155)
-            )
+            ) {
+                Icon(Icons.Default.Polyline, contentDescription = "Kendim Çiz", tint = Color.White)
+            }
             FloatingActionButton(
                 onClick = { mikrofonBaslat() },
                 containerColor = if (dinliyor) Color(0xFFDC2626) else Color(0xFF16A34A)
@@ -576,7 +588,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(bottom = 16.dp)
+                .padding(bottom = 4.dp)
         ) {
         SokakTakipPaneli(
             sokaklar = sokaklar.toList(),
