@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit
 class VoiceEngine(private val context: Context) {
     private val prefs = context.getSharedPreferences("ilaclama_tts_prefs", Context.MODE_PRIVATE)
 
-    val desteklenenSesler = listOf("Leda", "Aoede", "Kore", "Callirrhoe", "Despina")
+    val desteklenenSesler = listOf("Fola", "Leda", "Aoede", "Kore", "Callirrhoe", "Despina")
 
     var aktifSes: String
         get() = prefs.getString("aktif_ses", "Leda") ?: "Leda"
