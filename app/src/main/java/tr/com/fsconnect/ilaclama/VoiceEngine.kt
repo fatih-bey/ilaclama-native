@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit
 class VoiceEngine(private val context: Context) {
     private val client = OkHttpClient.Builder()
         .connectTimeout(2500, TimeUnit.MILLISECONDS)
-        .readTimeout(4500, TimeUnit.MILLISECONDS)
+        .readTimeout(18000, TimeUnit.MILLISECONDS)
         .build()
 
     private var mediaPlayer: MediaPlayer? = null
@@ -44,7 +44,7 @@ class VoiceEngine(private val context: Context) {
             try {
                 val json = JSONObject().apply {
                     put("metin", metin)
-                    put("ses", "tr-TR-EmelNeural")
+                    put("ses", "Aoede")
                 }
                 val body = json.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
                 val req = Request.Builder()
@@ -59,7 +59,7 @@ class VoiceEngine(private val context: Context) {
                         return@withContext false
                     }
                     val bytes = resp.body?.bytes() ?: return@withContext false
-                    val tempFile = File(context.cacheDir, "tts_son.mp3")
+                    val tempFile = File(context.cacheDir, "tts_son.wav")
                     tempFile.writeBytes(bytes)
 
                     withContext(Dispatchers.Main) {
