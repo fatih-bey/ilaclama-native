@@ -14,7 +14,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -419,48 +421,75 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 Icon(
                     imageVector = if (geceModu) Icons.Default.LightMode else Icons.Default.DarkMode,
                     contentDescription = "Harita Teması",
-                    tint = if (geceModu) Color(0xFFFACC15) else Color(0xFF93C5FD)
-                )
-            }
-            }
-        }
-
-        if (cizimModu) {
+                    tint = if (geceModu)if (cizimModu) {
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 16.dp, bottom = 96.dp, end = 96.dp)
+                    .navigationBarsPadding()
+                    .padding(start = 12.dp, bottom = 124.dp, end = 120.dp)
+                    .horizontalScroll(rememberScrollState())
                     .background(Color(0xEE1E293B), RoundedCornerShape(16.dp))
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Button(
                     onClick = { gezinmeModu = !gezinmeModu },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (gezinmeModu) Color(0xFF0284C7) else Color(0xFFD97706)
-                    )
+                        containerColor = if (gezinmeModu) Color(0xFF475569) else Color(0xFFD97706)
+                    ),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                 ) {
-                    Text(if (gezinmeModu) "Gezin" else "Çiz")
+                    Text(if (gezinmeModu) "Gez" else "Çiz", color = Color.White)
                 }
-                TextButton(onClick = { paftayaBol(2) }) { Text("2 Böl", color = Color.White) }
-                TextButton(onClick = { paftayaBol(3) }) { Text("3 Böl", color = Color.White) }
-                TextButton(onClick = { paftayaBol(4) }) { Text("4 Böl", color = Color.White) }
+                IconButton(onClick = {
+                    val loc = mapRef?.locationComponent?.lastKnownLocation
+                    if (loc != null) {
+                        cizimNoktalari.add(LatLng(loc.latitude, loc.longitude))
+                        katmanlariGuncelle()
+                        durumMesaji = "GPS konumu köşe olarak eklendi (${cizimNoktalari.size})"
+                    } else {
+                        durumMesaji = "GPS konumu henüz hazır değil"
+                    }
+                }) {
+                    Icon(Icons.Default.AddLocationAlt, contentDescription = "Burayı Ekle", tint = Color(0xFF38BDF8))
+                }
                 IconButton(onClick = {
                     if (cizimNoktalari.isNotEmpty()) {
                         cizimNoktalari.removeAt(cizimNoktalari.lastIndex)
                         katmanlariGuncelle()
+                        durumMesaji = "Son köşe silindi (${cizimNoktalari.size} kaldı)"
                     }
                 }) {
-                    Icon(Icons.Default.Undo, contentDescription = "Geri", tint = Color.White)
+                    Icon(Icons.Default.Undo, contentDescription = "Geri Al", tint = Color.White)
                 }
                 IconButton(onClick = {
                     cizimNoktalari.clear()
-                    paftalar = emptyList()
                     katmanlariGuncelle()
                     durumMesaji = "Çizim temizlendi"
                 }) {
-                    Icon(Icons.Default.Delete, contentDescription = "Temizle", tint = Color(0xFFF87171))
+                    Icon(Icons.Default.DeleteOutline, contentDescription = "Temizle", tint = Color(0xFFF87171))
+                }
+                listOf(2, 3, 4).forEach { sayi ->
+                    Button(
+                        onClick = {
+                            if (cizimNoktalari.size >= 3) {
+                                paftayaBol(sayi)
+                                durumMesaji = "Alan $sayi paftaya bölündü"
+                            } else {
+                                durumMesaji = "Bölmek için en az 3 köşe ekleyin"
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text("${sayi} Böl", color = Color.White)
+                    }
+                }
+            }
+        }
+
+        Column(scription = "Temizle", tint = Color(0xFFF87171))
                 }
             }
         }
@@ -472,18 +501,18 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.End
         ) {
-            FloatingActionButton(
+            ExtendedFloatingActionButton(
                 onClick = {
                     cizimModu = !cizimModu
                     if (cizimModu) {
-                        gezinmeModu = true
-                        durumMesaji = "Kendim Çiz açıldı — Nokta eklemek için 'Çiz'e dokunun"
+                        gezinmeModu = false
+                        durumMesaji = "Kendim Çiz açıldı — Haritaya dokunarak köşe ekleyin"
                     }
                 },
+                icon = { Icon(Icons.Default.Polyline, contentDescription = "Kendim Çiz", tint = Color.White) },
+                text = { Text(if (cizimModu) "Çizim Açık" else "Kendim Çiz", color = Color.White) },
                 containerColor = if (cizimModu) Color(0xFFD97706) else Color(0xFF334155)
-            ) {
-                Icon(Icons.Default.Polyline, contentDescription = "Kendim Çiz", tint = Color.White)
-            }
+            )
             FloatingActionButton(
                 onClick = { mikrofonBaslat() },
                 containerColor = if (dinliyor) Color(0xFFDC2626) else Color(0xFF16A34A)
