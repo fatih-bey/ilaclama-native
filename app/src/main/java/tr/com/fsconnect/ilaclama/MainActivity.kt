@@ -67,6 +67,16 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
     var dinliyor by remember { mutableStateOf(false) }
     var cizimModu by remember { mutableStateOf(false) }
     var gezinmeModu by remember { mutableStateOf(true) }
+    var seciliPafta by remember { mutableStateOf<Int?>(null) }
+    val sokaklar = remember {
+        mutableStateListOf(
+            SokakKaydi("1", "Yavuz Selim 1. Sokak", 1, LatLng(37.5862, 36.9355)),
+            SokakKaydi("2", "Yavuz Selim 4. Sokak", 1, LatLng(37.5854, 36.9368)),
+            SokakKaydi("3", "Şehit Ömer Halisdemir Cad.", 2, LatLng(37.5841, 36.9382)),
+            SokakKaydi("4", "Yavuz Selim 12. Sokak", 2, LatLng(37.5835, 36.9395)),
+            SokakKaydi("5", "Aksu Çevreyolu Yan Sok.", 3, LatLng(37.5822, 36.9410))
+        )
+    }
 
     val izinIstek = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -203,7 +213,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 20.dp, bottom = 28.dp),
+                .padding(end = 20.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.End
         ) {
@@ -237,5 +247,27 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 Icon(Icons.Default.MyLocation, contentDescription = "Konumum", tint = Color.White)
             }
         }
+
+        SokakTakipPaneli(
+            sokaklar = sokaklar.toList(),
+            seciliPafta = seciliPafta,
+            onPaftaSec = { seciliPafta = it },
+            onDurumDegistir = { id ->
+                val idx = sokaklar.indexOfFirst { it.id == id }
+                if (idx != -1) {
+                    val eski = sokaklar[idx]
+                    sokaklar[idx] = eski.copy(tamamlandi = !eski.tamamlandi)
+                }
+            },
+            onSokagaGit = { sokak ->
+                mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(sokak.konum, 17.0))
+                durumMesaji = "${sokak.ad} odaklandı (Pafta ${sokak.paftaNo})"
+            },
+            onSesliOzet = { mesaj ->
+                durumMesaji = mesaj
+                scope.launch { voiceEngine.konus(mesaj) { d -> durumMesaji = d } }
+            },
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 }
