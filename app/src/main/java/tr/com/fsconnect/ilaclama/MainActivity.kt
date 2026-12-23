@@ -86,7 +86,13 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
     var dinliyor by remember { mutableStateOf(false) }
     var cizimModu by remember { mutableStateOf(false) }
     var gezinmeModu by remember { mutableStateOf(true) }
-    var geceModu by remember { mutableStateOf(false) }
+    var geceModu by remember { mutableStateOf(true) }
+
+    fun haritaStilJson(gece: Boolean): String = if (gece) {
+        """{"version":8,"sources":{"dark":{"type":"raster","tiles":["https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"],"tileSize":256,"attribution":"© CartoDB © OpenStreetMap"}},"layers":[{"id":"dark","type":"raster","source":"dark"}]}"""
+    } else {
+        """{"version":8,"sources":{"osm":{"type":"raster","tiles":["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],"tileSize":256,"attribution":"© OpenStreetMap"}},"layers":[{"id":"osm","type":"raster","source":"osm"}]}"""
+    }
     var mevcutKonum by remember { mutableStateOf(LatLng(37.5847, 36.9371)) }
 
     val cizimNoktalari = remember { mutableStateListOf<LatLng>() }
@@ -103,6 +109,27 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
     }
 
     val paftaRenkleri = listOf("#3B82F6", "#22C55E", "#F59E0B", "#A855F7")
+
+    fun katmanlariKur(style: Style) {
+        styleRef = style
+        style.addSource(GeoJsonSource("draw-src", """{"type":"FeatureCollection","features":[]}"""))
+        style.addLayer(FillLayer("draw-fill", "draw-src").withProperties(
+            fillColor("#0EA5E9"), fillOpacity(0.18f)
+        ))
+        style.addLayer(LineLayer("draw-line", "draw-src").withProperties(
+            lineColor("#0EA5E9"), lineWidth(3.5f)
+        ))
+        for (i in 0..3) {
+            style.addSource(GeoJsonSource("pafta-src-$i", """{"type":"FeatureCollection","features":[]}"""))
+            style.addLayer(FillLayer("pafta-fill-$i", "pafta-src-$i").withProperties(
+                fillColor(paftaRenkleri[i]), fillOpacity(0.28f)
+            ))
+            style.addLayer(LineLayer("pafta-line-$i", "pafta-src-$i").withProperties(
+                lineColor(AndroidColor.parseColor(paftaRenkleri[i])), lineWidth(3.0f)
+            ))
+        }
+        katmanlariGuncelle()
+    }
 
     fun katmanlariGuncelle() {
         val style = styleRef ?: return
@@ -314,6 +341,22 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 Icon(Icons.Default.VolumeUp, contentDescription = "Ses Test")
                 Spacer(Modifier.width(6.dp))
                 Text("Ses Test")
+            }
+            Spacer(Modifier.width(6.dp))
+            IconButton(
+                onClick = {
+                    geceModu = !geceModu
+                    mapRef?.setStyle(Style.Builder().fromJson(haritaStilJson(geceModu))) { style ->
+                        katmanlariKur(style)
+                    }
+                    durumMesaji = if (geceModu) "Gece haritası (SYNC 4)" else "Gündüz haritası (OSM)"
+                }
+            ) {
+                Icon(
+                    imageVector = if (geceModu) Icons.Default.LightMode else Icons.Default.DarkMode,
+                    contentDescription = "Harita Teması",
+                    tint = if (geceModu) Color(0xFFFACC15) else Color(0xFF93C5FD)
+                )
             }
         }
 
