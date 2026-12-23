@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -90,10 +91,10 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
     var seciliSes by remember { mutableStateOf(voiceEngine.aktifSes) }
     var geceModu by remember { mutableStateOf(true) }
 
-    fun haritaStilJson(gece: Boolean): String = if (gece) {
-        """{"version":8,"sources":{"dark":{"type":"raster","tiles":["https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"],"tileSize":256,"attribution":"© CartoDB © OpenStreetMap"}},"layers":[{"id":"dark","type":"raster","source":"dark"}]}"""
+    fun haritaStilUri(gece: Boolean): String = if (gece) {
+        "https://tiles.openfreemap.org/styles/dark"
     } else {
-        """{"version":8,"sources":{"osm":{"type":"raster","tiles":["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],"tileSize":256,"attribution":"© OpenStreetMap"}},"layers":[{"id":"osm","type":"raster","source":"osm"}]}"""
+        "https://tiles.openfreemap.org/styles/liberty"
     }
     var mevcutKonum by remember { mutableStateOf(LatLng(37.5847, 36.9371)) }
 
@@ -321,17 +322,27 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             }
         )
 
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(12.dp)
                 .background(Color(0xDD111827), RoundedCornerShape(16.dp))
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
-            Text(text = durumMesaji, color = Color.White, modifier = Modifier.weight(1f))
-            Spacer(Modifier.width(8.dp))
+            Text(
+                text = durumMesaji,
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
             Box {
                 TextButton(onClick = { sesMenuAcik = true }) {
                     Text(seciliSes, color = Color(0xFF93C5FD))
@@ -384,7 +395,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             IconButton(
                 onClick = {
                     geceModu = !geceModu
-                    mapRef?.setStyle(Style.Builder().fromJson(haritaStilJson(geceModu))) { style ->
+                    mapRef?.setStyle(Style.Builder().fromUri(haritaStilUri(geceModu))) { style ->
                         katmanlariKur(style)
                         katmanlariGuncelle()
                     }
@@ -396,6 +407,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                     contentDescription = "Harita Teması",
                     tint = if (geceModu) Color(0xFFFACC15) else Color(0xFF93C5FD)
                 )
+            }
             }
         }
 
