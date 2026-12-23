@@ -16,6 +16,21 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 class VoiceEngine(private val context: Context) {
+    private val prefs = context.getSharedPreferences("ilaclama_tts_prefs", Context.MODE_PRIVATE)
+
+    val desteklenenSesler = listOf("Leda", "Aoede", "Kore", "Callirrhoe", "Despina")
+
+    var aktifSes: String
+        get() = prefs.getString("aktif_ses", "Leda") ?: "Leda"
+        set(value) {
+            if (value in desteklenenSesler) {
+                prefs.edit().putString("aktif_ses", value).apply()
+            }
+        }
+
+    fun sesSec(yeniSes: String) {
+        aktifSes = yeniSes
+    }
     private val client = OkHttpClient.Builder()
         .connectTimeout(2500, TimeUnit.MILLISECONDS)
         .readTimeout(18000, TimeUnit.MILLISECONDS)
@@ -44,7 +59,7 @@ class VoiceEngine(private val context: Context) {
             try {
                 val json = JSONObject().apply {
                     put("metin", metin)
-                    put("ses", "Aoede")
+                    put("ses", aktifSes)
                 }
                 val body = json.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
                 val req = Request.Builder()
