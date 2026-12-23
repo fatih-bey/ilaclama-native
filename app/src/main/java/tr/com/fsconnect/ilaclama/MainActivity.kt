@@ -130,7 +130,6 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 lineColor(AndroidColor.parseColor(paftaRenkleri[i])), lineWidth(3.0f)
             ))
         }
-        katmanlariGuncelle()
     }
 
     fun katmanlariGuncelle() {
@@ -387,6 +386,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                     geceModu = !geceModu
                     mapRef?.setStyle(Style.Builder().fromJson(haritaStilJson(geceModu))) { style ->
                         katmanlariKur(style)
+                        katmanlariGuncelle()
                     }
                     durumMesaji = if (geceModu) "Gece haritası (SYNC 4)" else "Gündüz haritası (OSM)"
                 }
