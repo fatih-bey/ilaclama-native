@@ -243,6 +243,29 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                     durumMesaji = "Algılandı: $text"
                     scope.launch {
                         val sonuc = AiAsistan.akilliCozumle(text)
+                        if (!sonuc.mahalle.isNullOrBlank()) {
+                            val mahalleAdi = sonuc.mahalle
+                            try {
+                                val geo = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    val q = java.net.URLEncoder.encode("$mahalleAdi Mahallesi, Kahramanmaraş, Türkiye", "UTF-8")
+                                    val url = java.net.URL("https://nominatim.openstreetmap.org/search?q=$q&format=json&limit=1")
+                                    val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
+                                        setRequestProperty("User-Agent", "FSConnect-Ilaclama/1.0")
+                                        connectTimeout = 6000
+                                        readTimeout = 6000
+                                    }
+                                    val body = conn.inputStream.bufferedReader().readText()
+                                    val arr = org.json.JSONArray(body)
+                                    if (arr.length() > 0) {
+                                        val obj = arr.getJSONObject(0)
+                                        LatLng(obj.getDouble("lat"), obj.getDouble("lon"))
+                                    } else null
+                                }
+                                if (geo != null) {
+                                    mapRef?.moveCamera(CameraUpdateFactory.newLatLngZoom(geo, 14.5))
+                                }
+                            } catch (_: Exception) {}
+                        }
                         val cevap = if (sonuc.aksiyon == "bol_ve_baslat") {
                             val sayi = sonuc.paftaSayisi ?: 2
                             if (cizimNoktalari.size < 3) {
@@ -497,8 +520,9 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 20.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .navigationBarsPadding()
+                .padding(end = 16.dp, bottom = 124.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.End
         ) {
             ExtendedFloatingActionButton(
@@ -518,6 +542,23 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 containerColor = if (dinliyor) Color(0xFFDC2626) else Color(0xFF16A34A)
             ) {
                 Icon(Icons.Default.Mic, contentDescription = "Sesli Komut", tint = Color.White)
+            }
+            FloatingActionButton(
+                onClick = {
+                    val hedef = cizimNoktalari.firstOrNull()
+                    if (hedef != null) {
+                        val ortLat = cizimNoktalari.map { it.latitude }.average()
+                        val ortLng = cizimNoktalari.map { it.longitude }.average()
+                        mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(ortLat, ortLng), 15.5))
+                        durumMesaji = "Araç ve pafta ortalandı"
+                    } else {
+                        konumaGit()
+                        durumMesaji = "Araç konumu ortalandı"
+                    }
+                },
+                containerColor = Color(0xFF0F766E)
+            ) {
+                Icon(Icons.Default.DirectionsCar, contentDescription = "Araç Ortala", tint = Color.White)
             }
             FloatingActionButton(
                 onClick = { konumaGit() },
