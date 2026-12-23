@@ -33,6 +33,7 @@ import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
 
 class MainActivity : ComponentActivity() {
     private lateinit var voiceEngine: VoiceEngine
@@ -165,7 +166,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                     onCreate(null)
                     getMapAsync { map ->
                         mapRef = map
-                        map.setStyle("https://demotiles.maplibre.org/style.json") {
+                        map.setStyle(Style.Builder().fromJson("""{"version":8,"sources":{"osm":{"type":"raster","tiles":["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],"tileSize":256,"attribution":"© OpenStreetMap"}},"layers":[{"id":"osm","type":"raster","source":"osm"}]}""")) {
                             map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(37.5847, 36.9371), 13.0))
                         }
                     }
