@@ -15,6 +15,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -242,10 +243,25 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                         val sonuc = AiAsistan.akilliCozumle(text)
                         val cevap = if (sonuc.aksiyon == "bol_ve_baslat") {
                             val sayi = sonuc.paftaSayisi ?: 2
+                            if (cizimNoktalari.size < 3) {
+                                val b = mapRef?.projection?.visibleRegion?.latLngBounds
+                                if (b != null) {
+                                    cizimNoktalari.clear()
+                                    val dLat = (b.latitudeNorth - b.latitudeSouth) * 0.2
+                                    val dLng = (b.longitudeEast - b.longitudeWest) * 0.2
+                                    cizimNoktalari.add(LatLng(b.latitudeNorth - dLat, b.longitudeWest + dLng))
+                                    cizimNoktalari.add(LatLng(b.latitudeNorth - dLat, b.longitudeEast - dLng))
+                                    cizimNoktalari.add(LatLng(b.latitudeSouth + dLat, b.longitudeEast - dLng))
+                                    cizimNoktalari.add(LatLng(b.latitudeSouth + dLat, b.longitudeWest + dLng))
+                                    katmanlariGuncelle()
+                                }
+                            }
                             if (cizimNoktalari.size >= 3) {
                                 paftayaBol(sayi)
+                                "${sonuc.mahalle ?: "Bölge"} $sayi paftaya bölündü"
+                            } else {
+                                "Harita hazır değil, önce bölgeyi ekrana getirin"
                             }
-                            "${sonuc.mahalle ?: "Bölge"} $sayi paftaya bölünüyor"
                         } else {
                             "${sonuc.mahalle ?: text} için rota hazırlanıyor"
                         }
@@ -482,6 +498,13 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             }
         }
 
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(bottom = 16.dp)
+        ) {
         SokakTakipPaneli(
             sokaklar = sokaklar.toList(),
             seciliPafta = seciliPafta,
@@ -503,5 +526,6 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             },
             modifier = Modifier.align(Alignment.BottomCenter)
         )
+        }
     }
 }
