@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -34,6 +35,10 @@ import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.FillLayer
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.PropertyFactory.*
+import org.maplibre.android.style.sources.GeoJsonSource
 
 class MainActivity : ComponentActivity() {
     private lateinit var voiceEngine: VoiceEngine
@@ -56,6 +61,19 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private fun polygonGeoJson(noktalar: List<LatLng>): String {
+    if (noktalar.size < 2) return """{"type":"FeatureCollection","features":[]}"""
+    val coords = noktalar.toMutableList()
+    if (coords.size >= 3 && coords.first() != coords.last()) {
+        coords.add(coords.first())
+    }
+    val type = if (coords.size >= 4) "Polygon" else "LineString"
+    val coordStr = coords.joinToString(",") { "[${it.longitude},${it.latitude}]" }
+    val geom = if (type == "Polygon") """{"type":"Polygon","coordinates":[[$coordStr]]}"""
+    else """{"type":"LineString","coordinates":[$coordStr]}"""
+    return """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":$geom,"properties":{}}]}"""
+}
+
 @SuppressLint("MissingPermission")
 @Composable
 fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
@@ -63,10 +81,15 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
     val scope = rememberCoroutineScope()
 
     var mapRef by remember { mutableStateOf<MapLibreMap?>(null) }
+    var styleRef by remember { mutableStateOf<Style?>(null) }
     var durumMesaji by remember { mutableStateOf("Hazır — Konum ve mikrofon izni kontrol ediliyor") }
     var dinliyor by remember { mutableStateOf(false) }
     var cizimModu by remember { mutableStateOf(false) }
     var gezinmeModu by remember { mutableStateOf(true) }
+    var mevcutKonum by remember { mutableStateOf(LatLng(37.5847, 36.9371)) }
+
+    val cizimNoktalari = remember { mutableStateListOf<LatLng>() }
+    var paftalar by remember { mutableStateOf<List<List<LatLng>>>(emptyList()) }
     var seciliPafta by remember { mutableStateOf<Int?>(null) }
     val sokaklar = remember {
         mutableStateListOf(
@@ -76,6 +99,23 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             SokakKaydi("4", "Yavuz Selim 12. Sokak", 2, LatLng(37.5835, 36.9395)),
             SokakKaydi("5", "Aksu Çevreyolu Yan Sok.", 3, LatLng(37.5822, 36.9410))
         )
+    }
+
+    val paftaRenkleri = listOf("#3B82F6", "#22C55E", "#F59E0B", "#A855F7")
+
+    fun katmanlariGuncelle() {
+        val style = styleRef ?: return
+        val drawSrc = style.getSourceAs<GeoJsonSource>("draw-src")
+        drawSrc?.setGeoJson(polygonGeoJson(cizimNoktalari.toList()))
+
+        for (i in 0..3) {
+            val src = style.getSourceAs<GeoJsonSource>("pafta-src-$i")
+            if (i < paftalar.size) {
+                src?.setGeoJson(polygonGeoJson(paftalar[i]))
+            } else {
+                src?.setGeoJson("""{"type":"FeatureCollection","features":[]}""")
+            }
+        }
     }
 
     val izinIstek = rememberLauncherForActivityResult(
@@ -105,12 +145,44 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         val fused = LocationServices.getFusedLocationProviderClient(context)
         fused.lastLocation.addOnSuccessListener { loc ->
             if (loc != null) {
-                mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(loc.latitude, loc.longitude), 16.5))
+                mevcutKonum = LatLng(loc.latitude, loc.longitude)
+                mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(mevcutKonum, 16.5))
                 durumMesaji = "Konum ortalandı (${String.format("%.4f", loc.latitude)}, ${String.format("%.4f", loc.longitude)})"
             } else {
-                // Kahramanmaras merkez
-                mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(37.5847, 36.9371), 13.5))
+                mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(mevcutKonum, 13.5))
                 durumMesaji = "GPS bekleniyor, Kahramanmaraş merkeze gidildi"
+            }
+        }
+    }
+
+    fun paftayaBol(sayi: Int) {
+        if (cizimNoktalari.size < 3) {
+            durumMesaji = "Önce Çiz modunda en az 3 köşe noktası ekleyin"
+            return
+        }
+        paftalar = PaftaBolucu.paftalaraBol(cizimNoktalari.toList(), sayi)
+        katmanlariGuncelle()
+        val baslangic = PaftaBolucu.enUygunBaslangic(paftalar.first(), mevcutKonum)
+        mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(baslangic, 16.5))
+        val mesaj = "$sayi pafta oluşturuldu. 1 numaralı paftanın en yakın girişine odaklanıldı."
+        durumMesaji = mesaj
+        scope.launch {
+            voiceEngine.konus(mesaj)
+            val cekilenSokaklar = try {
+                durumMesaji = "Gerçek sokak isimleri yükleniyor..."
+                OverpassSokakCekici.tumPaftalariGetir(paftalar)
+            } catch (e: Exception) {
+                emptyList()
+            }
+            if (cekilenSokaklar.isNotEmpty()) {
+                sokaklar.clear()
+                sokaklar.addAll(cekilenSokaklar)
+                seciliPafta = 1
+                val bilgi = "${cekilenSokaklar.size} gerçek sokak listelendi."
+                durumMesaji = bilgi
+                voiceEngine.konus(bilgi)
+            } else {
+                durumMesaji = "$sayi pafta hazır (bu alanda isimli sokak bulunamadı)"
             }
         }
     }
@@ -139,7 +211,11 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                     scope.launch {
                         val sonuc = AiAsistan.akilliCozumle(text)
                         val cevap = if (sonuc.aksiyon == "bol_ve_baslat") {
-                            "${sonuc.mahalle ?: "Bölge"} ${sonuc.paftaSayisi ?: 2} paftaya bölünüyor"
+                            val sayi = sonuc.paftaSayisi ?: 2
+                            if (cizimNoktalari.size >= 3) {
+                                paftayaBol(sayi)
+                            }
+                            "${sonuc.mahalle ?: "Bölge"} $sayi paftaya bölünüyor"
                         } else {
                             "${sonuc.mahalle ?: text} için rota hazırlanıyor"
                         }
@@ -176,15 +252,46 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                     onCreate(null)
                     getMapAsync { map ->
                         mapRef = map
-                        map.setStyle(Style.Builder().fromJson("""{"version":8,"sources":{"osm":{"type":"raster","tiles":["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],"tileSize":256,"attribution":"© OpenStreetMap"}},"layers":[{"id":"osm","type":"raster","source":"osm"}]}""")) {
+                        map.setStyle(
+                            Style.Builder().fromJson(
+                                """{"version":8,"sources":{"osm":{"type":"raster","tiles":["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],"tileSize":256,"attribution":"© OpenStreetMap"}},"layers":[{"id":"osm","type":"raster","source":"osm"}]}"""
+                            )
+                        ) { style ->
+                            styleRef = style
+                            style.addSource(GeoJsonSource("draw-src", """{"type":"FeatureCollection","features":[]}"""))
+                            style.addLayer(FillLayer("draw-fill", "draw-src").withProperties(
+                                fillColor("#0EA5E9"), fillOpacity(0.18f)
+                            ))
+                            style.addLayer(LineLayer("draw-line", "draw-src").withProperties(
+                                lineColor("#0EA5E9"), lineWidth(3.5f)
+                            ))
+                            for (i in 0..3) {
+                                style.addSource(GeoJsonSource("pafta-src-$i", """{"type":"FeatureCollection","features":[]}"""))
+                                style.addLayer(FillLayer("pafta-fill-$i", "pafta-src-$i").withProperties(
+                                    fillColor(paftaRenkleri[i]), fillOpacity(0.28f)
+                                ))
+                                style.addLayer(LineLayer("pafta-line-$i", "pafta-src-$i").withProperties(
+                                    lineColor(AndroidColor.parseColor(paftaRenkleri[i])), lineWidth(3.0f)
+                                ))
+                            }
                             map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(37.5847, 36.9371), 13.0))
+                        }
+
+                        map.addOnMapClickListener { point ->
+                            if (cizimModu && !gezinmeModu) {
+                                cizimNoktalari.add(point)
+                                katmanlariGuncelle()
+                                durumMesaji = "Nokta eklendi (${cizimNoktalari.size} köşe)"
+                                true
+                            } else {
+                                false
+                            }
                         }
                     }
                 }
             }
         )
 
-        // Üst durum çubuğu (SYNC 4 için büyük, net)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -199,7 +306,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             Button(
                 onClick = {
                     scope.launch {
-                        voiceEngine.konus("Günaydın Fatih... Sistemler hazır, GPS bağlantısı aktif. Yavuz Selim Mahallesi üç paftaya bölündü... Şu an birinci paftanın girişine rota çiziliyor. İyi görevler.") { d -> durumMesaji = d }
+                        voiceEngine.konus("Günaydın Fatih... Sistemler hazır. Şu an Yavuz Selim Mahallesi üç paftaya bölündü. İlaçlama pompasını açtığında haber ver, ben sokakları senin için tek tek takip edeceğim. Hazırsan başlayalım.") { d -> durumMesaji = d }
                     }
                 }
             ) {
@@ -209,7 +316,46 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             }
         }
 
-        // Sağ alt kontrol düğmeleri: Konumum + Mikrofon + Kendim Çiz
+        if (cizimModu) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 16.dp, bottom = 96.dp, end = 96.dp)
+                    .background(Color(0xEE1E293B), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = { gezinmeModu = !gezinmeModu },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (gezinmeModu) Color(0xFF0284C7) else Color(0xFFD97706)
+                    )
+                ) {
+                    Text(if (gezinmeModu) "Gezin" else "Çiz")
+                }
+                TextButton(onClick = { paftayaBol(2) }) { Text("2 Böl", color = Color.White) }
+                TextButton(onClick = { paftayaBol(3) }) { Text("3 Böl", color = Color.White) }
+                TextButton(onClick = { paftayaBol(4) }) { Text("4 Böl", color = Color.White) }
+                IconButton(onClick = {
+                    if (cizimNoktalari.isNotEmpty()) {
+                        cizimNoktalari.removeAt(cizimNoktalari.lastIndex)
+                        katmanlariGuncelle()
+                    }
+                }) {
+                    Icon(Icons.Default.Undo, contentDescription = "Geri", tint = Color.White)
+                }
+                IconButton(onClick = {
+                    cizimNoktalari.clear()
+                    paftalar = emptyList()
+                    katmanlariGuncelle()
+                    durumMesaji = "Çizim temizlendi"
+                }) {
+                    Icon(Icons.Default.Delete, contentDescription = "Temizle", tint = Color(0xFFF87171))
+                }
+            }
+        }
+
         Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -217,18 +363,13 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.End
         ) {
-            if (cizimModu) {
-                ExtendedFloatingActionButton(
-                    onClick = { gezinmeModu = !gezinmeModu },
-                    containerColor = if (gezinmeModu) Color(0xFF0284C7) else Color(0xFFD97706),
-                    icon = { Icon(if (gezinmeModu) Icons.Default.PanTool else Icons.Default.Edit, null) },
-                    text = { Text(if (gezinmeModu) "Gezin" else "Çiz") }
-                )
-            }
             FloatingActionButton(
                 onClick = {
                     cizimModu = !cizimModu
-                    if (cizimModu) gezinmeModu = true
+                    if (cizimModu) {
+                        gezinmeModu = true
+                        durumMesaji = "Kendim Çiz açıldı — Nokta eklemek için 'Çiz'e dokunun"
+                    }
                 },
                 containerColor = if (cizimModu) Color(0xFFD97706) else Color(0xFF334155)
             ) {
