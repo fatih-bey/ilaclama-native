@@ -444,7 +444,13 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 Icon(
                     imageVector = if (geceModu) Icons.Default.LightMode else Icons.Default.DarkMode,
                     contentDescription = "Harita Teması",
-                    tint = if (geceModu)if (cizimModu) {
+                    tint = if (geceModu) Color(0xFFFACC15) else Color(0xFF93C5FD)
+                )
+            }
+            }
+        }
+
+        if (cizimModu) {
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
@@ -508,11 +514,6 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                     ) {
                         Text("${sayi} Böl", color = Color.White)
                     }
-                }
-            }
-        }
-
-        Column(scription = "Temizle", tint = Color(0xFFF87171))
                 }
             }
         }
