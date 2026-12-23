@@ -472,7 +472,9 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                     Text(if (gezinmeModu) "Gez" else "Çiz", color = Color.White)
                 }
                 IconButton(onClick = {
-                    val loc = mapRef?.locationComponent?.lastKnownLocation
+                    val loc = try {
+                        mapRef?.locationComponent?.takeIf { it.isLocationComponentActivated }?.lastKnownLocation
+                    } catch (_: Exception) { null }
                     if (loc != null) {
                         cizimNoktalari.add(LatLng(loc.latitude, loc.longitude))
                         katmanlariGuncelle()
