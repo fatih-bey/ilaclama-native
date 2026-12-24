@@ -28,6 +28,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.input.pointer.pointerInteropFilter
+import androidx.compose.ui.ExperimentalComposeUiApi
+import android.view.MotionEvent
+import android.graphics.PointF
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -102,6 +106,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
     var mevcutKonum by remember { mutableStateOf(LatLng(37.5847, 36.9371)) }
 
     val cizimNoktalari = remember { mutableStateListOf<LatLng>() }
+    val izNoktalari = remember { mutableStateListOf<LatLng>() }
     var paftalar by remember { mutableStateOf<List<List<LatLng>>>(emptyList()) }
     var seciliPafta by remember { mutableStateOf<Int?>(null) }
     val sokaklar = remember {
@@ -137,6 +142,11 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
     }
 
     fun katmanlariGuncelle() {
+        val st = styleRef ?: return
+        if (izNoktalari.size >= 2) {
+            val izPts = izNoktalari.map { org.maplibre.geojson.Point.fromLngLat(it.longitude, it.latitude) }
+            st.getSourceAs<GeoJsonSource>("iz-src")?.setGeoJson(org.maplibre.geojson.LineString.fromLngLats(izPts))
+        }
         val style = styleRef ?: return
         val drawSrc = style.getSourceAs<GeoJsonSource>("draw-src")
         drawSrc?.setGeoJson(polygonGeoJson(cizimNoktalari.toList()))
@@ -460,6 +470,51 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 )
             }
             }
+        }
+
+        if (cizimModu && !gezinmeModu) {
+            @OptIn(ExperimentalComposeUiApi::class)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInteropFilter { event ->
+                        val map = mapRef ?: return@pointerInteropFilter false
+                        val latLng = map.projection.fromScreenLocation(PointF(event.x, event.y))
+                        when (event.action) {
+                            MotionEvent.ACTION_DOWN -> {
+                                cizimNoktalari.clear()
+                                cizimNoktalari.add(latLng)
+                                katmanlariGuncelle()
+                                true
+                            }
+                            MotionEvent.ACTION_MOVE -> {
+                                val son = cizimNoktalari.lastOrNull()
+                                if (son == null || son.distanceTo(latLng) > 12.0) {
+                                    cizimNoktalari.add(latLng)
+                                    katmanlariGuncelle()
+                                }
+                                true
+                            }
+                            MotionEvent.ACTION_UP -> {
+                                if (cizimNoktalari.size >= 3) {
+                                    // Fazla sik noktalari sadelestir
+                                    val temiz = mutableListOf<LatLng>()
+                                    for (i in cizimNoktalari.indices) {
+                                        if (i == 0 || i == cizimNoktalari.lastIndex || i % 2 == 0) {
+                                            temiz.add(cizimNoktalari[i])
+                                        }
+                                    }
+                                    cizimNoktalari.clear()
+                                    cizimNoktalari.addAll(temiz)
+                                    katmanlariGuncelle()
+                                    durumMesaji = "Serbest çizim tamamlandı (${cizimNoktalari.size} nokta) — Şimdi paftaya bölebilirsiniz"
+                                }
+                                true
+                            }
+                            else -> false
+                        }
+                    }
+            )
         }
 
         if (cizimModu) {
