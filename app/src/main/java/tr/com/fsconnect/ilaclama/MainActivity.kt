@@ -521,21 +521,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                                 }
                             } catch (_: Exception) {}
                         }
-                        if (bulunanAd == null && temizMahalle.isNotBlank()) {
-                            val yerel = try { MahalleRepo.bul(context, temizMahalle) } catch (_: Exception) { null }
-                            if (yerel != null && yerel.poligonlar.isNotEmpty()) {
-                                val enBuyuk = yerel.poligonlar.maxByOrNull { it.size } ?: emptyList()
-                                if (enBuyuk.size >= 3) {
-                                    bulunanAd = yerel.ad
-                                    cizimNoktalari.clear()
-                                    enBuyuk.forEach { (lat, lon) -> cizimNoktalari.add(LatLng(lat, lon)) }
-                                    val mLat = cizimNoktalari.map { it.latitude }.average()
-                                    val mLon = cizimNoktalari.map { it.longitude }.average()
-                                    mapRef?.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(mLat, mLon), 15.0))
-                                    katmanlariGuncelle()
-                                }
-                            }
-                        }
+
                         val cevap = if (sonuc.aksiyon == "bol_ve_baslat" || yakalananSayi in 2..4) {
                             val sayi = if (yakalananSayi in 2..4) yakalananSayi else (sonuc.paftaSayisi ?: 2)
                             if (cizimNoktalari.size >= 3) {
