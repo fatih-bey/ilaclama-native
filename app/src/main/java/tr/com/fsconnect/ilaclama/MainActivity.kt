@@ -286,7 +286,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                                     val url = java.net.URL(
                                         "https://nominatim.openstreetmap.org/search?q=$q" +
                                         "&format=json&limit=5&polygon_geojson=1" +
-                                        "&viewbox=$minLon,$maxLat,$maxLon,$minLat&bounded=0"
+                                        "&viewbox=$minLon,$maxLat,$maxLon,$minLat&bounded=1"
                                     )
                                     val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
                                         setRequestProperty("User-Agent", "FSConnect-Ilaclama/1.0")
