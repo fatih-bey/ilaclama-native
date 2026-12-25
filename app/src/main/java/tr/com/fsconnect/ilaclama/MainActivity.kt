@@ -662,28 +662,6 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             Button(onClick = { mahalleDialogAcik = true }) {
                 Text("Mahalle")
             }
-            Spacer(Modifier.width(4.dp))
-            Button(
-                onClick = {
-                    val hedef = mevcutKonum ?: mapRef?.cameraPosition?.target
-                    if (hedef != null) {
-                        val uri = android.net.Uri.parse("google.streetview:cbll=${hedef.latitude},${hedef.longitude}")
-                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, uri).apply {
-                            setPackage("com.google.android.apps.maps")
-                        }
-                        try {
-                            context.startActivity(intent)
-                        } catch (_: Exception) {
-                            val webUri = android.net.Uri.parse("https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${hedef.latitude},${hedef.longitude}")
-                            context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, webUri))
-                        }
-                    } else {
-                        durumMesaji = "Street View için önce konum veya harita noktası seçin"
-                    }
-                }
-            ) {
-                Text("Street")
-            }
             Spacer(Modifier.width(6.dp))
             IconButton(
                 onClick = {
@@ -827,6 +805,28 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.End
         ) {
+            FloatingActionButton(
+                onClick = {
+                    val hedef = mevcutKonum ?: mapRef?.cameraPosition?.target
+                    if (hedef != null) {
+                        val uri = android.net.Uri.parse("google.streetview:cbll=${hedef.latitude},${hedef.longitude}")
+                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, uri).apply {
+                            setPackage("com.google.android.apps.maps")
+                        }
+                        try {
+                            context.startActivity(intent)
+                        } catch (_: Exception) {
+                            val webUri = android.net.Uri.parse("https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${hedef.latitude},${hedef.longitude}")
+                            context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, webUri))
+                        }
+                    } else {
+                        durumMesaji = "Street View için önce konum veya harita noktası seçin"
+                    }
+                },
+                containerColor = Color(0xFFEAB308)
+            ) {
+                Icon(Icons.Default.Streetview, contentDescription = "Street View", tint = Color.Black)
+            }
             FloatingActionButton(
                 onClick = {
                     cizimModu = !cizimModu
