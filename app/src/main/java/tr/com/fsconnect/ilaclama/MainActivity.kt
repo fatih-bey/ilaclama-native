@@ -169,6 +169,29 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 )
             )
         }
+        val merkezRenkPaleti = listOf(
+            "#EF4444", "#F97316", "#F59E0B", "#EAB308", "#84CC16",
+            "#22C55E", "#10B981", "#14B8A6", "#06B6D4", "#0EA5E9",
+            "#3B82F6", "#6366F1", "#8B5CF6", "#A855F7", "#D946EF",
+            "#EC4899", "#F43F5E"
+        )
+        val merkezFeatures = tumMahalleler
+            .filter { it.tur.equals("MERKEZ", ignoreCase = true) && it.poligonlar.isNotEmpty() }
+            .mapIndexed { idx, mah ->
+                val renk = merkezRenkPaleti[idx % merkezRenkPaleti.size]
+                val poly = mah.poligonlar.maxByOrNull { it.size } ?: mah.poligonlar[0]
+                val coords = poly.joinToString(",") { "[${it.second},${it.first}]" }
+                """{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[$coords]]},"properties":{"ad":"${mah.ad}","renk":"$renk"}}"""
+            }
+        style.addSource(GeoJsonSource("merkez-src", """{"type":"FeatureCollection","features":[${merkezFeatures.joinToString(",")}]}"""))
+        style.addLayer(FillLayer("merkez-fill", "merkez-src").withProperties(
+            fillColor(org.maplibre.android.style.expressions.Expression.get("renk")),
+            fillOpacity(0.16f)
+        ))
+        style.addLayer(LineLayer("merkez-line", "merkez-src").withProperties(
+            lineColor(org.maplibre.android.style.expressions.Expression.get("renk")),
+            lineWidth(2.2f)
+        ))
         style.addSource(GeoJsonSource("draw-src", """{"type":"FeatureCollection","features":[]}"""))
         style.addLayer(FillLayer("draw-fill", "draw-src").withProperties(
             fillColor("#0EA5E9"), fillOpacity(0.18f)
@@ -576,7 +599,13 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                         }
 
                         map.addOnMapClickListener { point ->
-                            if (false && cizimModu && !gezinmeModu) { // Harita kilidi kapatildi: artik dokunarak kose eklenir
+                            val yakinSokakIdx = sokaklar.indexOfFirst { s -> s.konum.distanceTo(point) < 45.0 }
+                            if (cizimModu && !gezinmeModu && yakinSokakIdx >= 0) {
+                                val silinen = sokaklar.removeAt(yakinSokakIdx)
+                                katmanlariGuncelle()
+                                durumMesaji = "Yol silindi: ${silinen.ad} (kalan: ${sokaklar.size})"
+                                true
+                            } else if (cizimModu && !gezinmeModu) {
                                 cizimNoktalari.add(point)
                                 katmanlariGuncelle()
                                 durumMesaji = "Nokta eklendi (${cizimNoktalari.size} köşe)"
@@ -683,7 +712,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             }
         }
 
-        if (cizimModu && !gezinmeModu) {
+        if (false && cizimModu && !gezinmeModu) { // Harita kilidi kapatildi
             @OptIn(ExperimentalComposeUiApi::class)
             Box(
                 modifier = Modifier
