@@ -265,94 +265,108 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                         val temizMahalle = if (!sonuc.mahalle.isNullOrBlank() && sonuc.mahalle != "null") {
                             sonuc.mahalle
                         } else {
-                            text.replace(Regex("(?i)(mahallesi|mahalle|mah\\.?|pafta|paftaya|böl|bol|bölün|2|3|4|iki|üç|dört|ilaçla|git|göster)"), "").trim()
+                            text.replace(
+                                Regex("(?i)(mahallesi|mahalle|mah\.?|pafta|paftaya|böl|bol|bölün|ayır|ikiye|üçe|dörde|2|3|4|iki|üç|dört|ilaçla|git|göster|ve|ile|lütfen)"),
+                                " "
+                            ).replace(Regex("\s+"), " ").trim()
                         }
+                        var bulunanAd: String? = null
                         if (temizMahalle.length >= 2) {
-                            val mahalleAdi = temizMahalle
-                            // Eski mahallenin cizim/pafta/sokak verilerini KESIN olarak temizle
+                            // Eski çizim, pafta ve sokakları kesin sıfırla
                             cizimNoktalari.clear()
                             paftalar = emptyList()
                             sokaklar.clear()
+                            seciliPafta = null
                             katmanlariGuncelle()
+
+                            val aramaAdaylari = mutableListOf(
+                                "$temizMahalle Mahallesi, Kahramanmaraş, Türkiye",
+                                "$temizMahalle, Kahramanmaraş, Türkiye"
+                            )
+                            val kucuk = temizMahalle.lowercase()
+                            if (kucuk.contains("eyüp") && !kucuk.contains(" ")) {
+                                val ayrilmis = kucuk.replace("eyüpsultan", "Eyüp Sultan").replace("eyupsultan", "Eyüp Sultan")
+                                aramaAdaylari.add(0, "$ayrilmis Mahallesi, Kahramanmaraş, Türkiye")
+                            }
+
                             try {
                                 val geo = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                    val q = java.net.URLEncoder.encode("$mahalleAdi Mahallesi, Kahramanmaraş, Türkiye", "UTF-8")
-                                    val url = java.net.URL(
-                                        "https://nominatim.openstreetmap.org/search?q=$q" +
-                                        "&format=json&limit=10&polygon_geojson=1" +
-                                        "&viewbox=36.50,38.10,37.70,37.10&bounded=1"
-                                    )
-                                    val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
-                                        setRequestProperty("User-Agent", "FSConnect-Ilaclama/1.0")
-                                        connectTimeout = 6000
-                                        readTimeout = 6000
-                                    }
-                                    val body = conn.inputStream.bufferedReader().readText()
-                                    val arr = org.json.JSONArray(body)
-                                    if (arr.length() > 0) {
+                                    for (sorguMetni in aramaAdaylari.distinct()) {
+                                        val q = java.net.URLEncoder.encode(sorguMetni, "UTF-8")
+                                        val url = java.net.URL(
+                                            "https://nominatim.openstreetmap.org/search?q=$q" +
+                                            "&format=json&limit=10&polygon_geojson=1" +
+                                            "&viewbox=36.50,38.10,37.70,37.10&bounded=1"
+                                        )
+                                        val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
+                                            setRequestProperty("User-Agent", "FSConnect-Ilaclama/1.0 (fatih@fsconnect.com.tr)")
+                                            connectTimeout = 6000
+                                            readTimeout = 6000
+                                        }
+                                        val body = conn.inputStream.bufferedReader().readText()
+                                        val arr = org.json.JSONArray(body)
                                         var secilenObj: org.json.JSONObject? = null
-                                        var yedekMarasObj: org.json.JSONObject? = null
                                         for (idx in 0 until arr.length()) {
                                             val aday = arr.getJSONObject(idx)
-                                            val ad = aday.optString("display_name", "").lowercase()
                                             val latA = aday.optString("lat", "0").toDoubleOrNull() ?: 0.0
                                             val lonA = aday.optString("lon", "0").toDoubleOrNull() ?: 0.0
-                                            val marasIci = (ad.contains("kahramanmara") || (latA in 37.10..38.10 && lonA in 36.50..37.70))
+                                            val marasIci = (latA in 37.10..38.10 && lonA in 36.50..37.70)
                                             if (!marasIci) continue
-                                            if (yedekMarasObj == null) yedekMarasObj = aday
                                             val gTip = aday.optJSONObject("geojson")?.optString("type")
                                             if (gTip == "Polygon" || gTip == "MultiPolygon") {
                                                 secilenObj = aday
                                                 break
                                             }
                                         }
-                                        val obj = secilenObj ?: yedekMarasObj
-                                        if (obj == null) return@withContext null
-                                        val merkez = LatLng(obj.getDouble("lat"), obj.getDouble("lon"))
-                                        val polyPts = mutableListOf<LatLng>()
-                                        val gj = obj.optJSONObject("geojson")
-                                        if (gj != null) {
-                                            val tip = gj.optString("type")
-                                            val coords = gj.optJSONArray("coordinates")
-                                            val halka = when (tip) {
-                                                "Polygon" -> coords?.optJSONArray(0)
-                                                "MultiPolygon" -> coords?.optJSONArray(0)?.optJSONArray(0)
-                                                else -> null
-                                            }
-                                            if (halka != null) {
-                                                val adim = maxOf(1, halka.length() / 60)
-                                                for (i in 0 until halka.length() step adim) {
-                                                    val pt = halka.optJSONArray(i) ?: continue
-                                                    polyPts.add(LatLng(pt.getDouble(1), pt.getDouble(0)))
+                                        if (secilenObj != null) {
+                                            val merkez = LatLng(secilenObj.getDouble("lat"), secilenObj.getDouble("lon"))
+                                            val display = secilenObj.optString("display_name", temizMahalle).substringBefore(",")
+                                            val polyPts = mutableListOf<LatLng>()
+                                            val gj = secilenObj.optJSONObject("geojson")
+                                            if (gj != null) {
+                                                val tip = gj.optString("type")
+                                                val coords = gj.optJSONArray("coordinates")
+                                                val halka = when (tip) {
+                                                    "Polygon" -> coords?.optJSONArray(0)
+                                                    "MultiPolygon" -> coords?.optJSONArray(0)?.optJSONArray(0)
+                                                    else -> null
+                                                }
+                                                if (halka != null) {
+                                                    val adim = maxOf(1, halka.length() / 60)
+                                                    for (i in 0 until halka.length() step adim) {
+                                                        val pt = halka.optJSONArray(i) ?: continue
+                                                        polyPts.add(LatLng(pt.getDouble(1), pt.getDouble(0)))
+                                                    }
                                                 }
                                             }
+                                            if (polyPts.size >= 3) {
+                                                return@withContext Triple(merkez, polyPts, display)
+                                            }
                                         }
-                                        Pair(merkez, polyPts)
-                                    } else null
+                                    }
+                                    null
                                 }
                                 if (geo != null) {
-                                    val merkez = geo.first
-                                    val sinir = geo.second
-                                    mapRef?.moveCamera(CameraUpdateFactory.newLatLngZoom(merkez, 14.5))
-                                    if (sinir.size >= 3) {
-                                        cizimNoktalari.clear()
-                                        cizimNoktalari.addAll(sinir)
-                                        katmanlariGuncelle()
-                                    }
+                                    bulunanAd = geo.third
+                                    mapRef?.moveCamera(CameraUpdateFactory.newLatLngZoom(geo.first, 14.5))
+                                    cizimNoktalari.clear()
+                                    cizimNoktalari.addAll(geo.second)
+                                    katmanlariGuncelle()
                                 }
                             } catch (_: Exception) {}
                         }
                         val cevap = if (sonuc.aksiyon == "bol_ve_baslat" || yakalananSayi in 2..4) {
                             val sayi = if (yakalananSayi in 2..4) yakalananSayi else (sonuc.paftaSayisi ?: 2)
-                            // Yedek dikdörtgen çizimi kapatıldı: sadece gerçek mahalle poligonu veya elle çizim bölünecek
                             if (cizimNoktalari.size >= 3) {
                                 paftayaBol(sayi)
-                                "${sonuc.mahalle ?: "Bölge"} $sayi paftaya bölündü"
+                                "${bulunanAd ?: temizMahalle} $sayi paftaya bölündü"
                             } else {
-                                "Mahalle sınırı bulunamadı. Lütfen mahalle adını tekrar söyleyin veya elle çizin."
+                                "$temizMahalle için Kahramanmaraş sınırında mahalle poligonu bulunamadı."
                             }
+                        } else if (bulunanAd != null) {
+                            "$bulunanAd sınırı çizildi"
                         } else {
-                            "${sonuc.mahalle ?: text} için rota hazırlanıyor"
+                            "$temizMahalle için Kahramanmaraş sınırında mahalle poligonu bulunamadı."
                         }
                         durumMesaji = "[${sonuc.kaynak}] $cevap"
                         voiceEngine.konus(cevap) { d -> durumMesaji = d }
