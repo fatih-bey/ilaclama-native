@@ -17,7 +17,29 @@ object OverpassSokakCekici {
         .build()
 
     /**
-     * Verilen pafta poligonunun bounding-box icindeki gercek sokak/cadde isimlerini ceker.
+     * Bir noktanın (sokak merkezinin) verilen pafta poligonu içinde olup olmadığını kontrol eder (Ray Casting).
+     */
+    private fun poligonIcindeMi(nokta: LatLng, poligon: List<LatLng>): Boolean {
+        if (poligon.size < 3) return true
+        val x = nokta.longitude
+        val y = nokta.latitude
+        var icerde = false
+        var j = poligon.lastIndex
+        for (i in poligon.indices) {
+            val xi = poligon[i].longitude
+            val yi = poligon[i].latitude
+            val xj = poligon[j].longitude
+            val yj = poligon[j].latitude
+            val kesisir = ((yi > y) != (yj > y)) &&
+                (x < (xj - xi) * (y - yi) / ((yj - yi).takeIf { it != 0.0 } ?: 1e-12) + xi)
+            if (kesisir) icerde = !icerde
+            j = i
+        }
+        return icerde
+    }
+
+    /**
+     * Verilen pafta poligonunun içindeki gerçek sokak/cadde isimlerini çeker.
      */
     suspend fun paftadakiSokaklariGetir(
         pafta: List<LatLng>,
@@ -64,12 +86,15 @@ object OverpassSokakCekici {
                 val lon = center.optDouble("lon", Double.NaN)
                 if (lat.isNaN() || lon.isNaN()) continue
 
+                val konum = LatLng(lat, lon)
+                if (!poligonIcindeMi(konum, pafta)) continue
+
                 hamListe.add(
                     SokakKaydi(
                         id = "p${paftaNo}_${el.optLong("id")}",
                         ad = ad,
                         paftaNo = paftaNo,
-                        konum = LatLng(lat, lon),
+                        konum = konum,
                         tamamlandi = false
                     )
                 )
@@ -80,12 +105,19 @@ object OverpassSokakCekici {
     }
 
     /**
-     * Tum paftalari sirayla sorgulayıp tek bir liste halinde dondurur.
+     * Tüm paftaları sırayla sorgulayıp tek bir liste halinde döndürür.
      */
     suspend fun tumPaftalariGetir(paftalar: List<List<LatLng>>): List<SokakKaydi> {
         val sonuc = mutableListOf<SokakKaydi>()
+        val eklenenAdlar = mutableSetOf<String>()
         paftalar.forEachIndexed { index, pafta ->
-            sonuc.addAll(paftadakiSokaklariGetir(pafta, index + 1))
+            val liste = paftadakiSokaklariGetir(pafta, index + 1)
+            for (s in liste) {
+                val anahtar = s.ad.lowercase()
+                if (eklenenAdlar.add(anahtar)) {
+                    sonuc.add(s)
+                }
+            }
         }
         return sonuc
     }
