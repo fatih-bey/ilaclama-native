@@ -9,7 +9,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import org.maplibre.android.geometry.LatLng
 import java.util.concurrent.TimeUnit
-import kotlin.math.abs
 
 object YerlesimCekici {
     private val client = OkHttpClient.Builder()
@@ -27,13 +26,11 @@ object YerlesimCekici {
         val minLon = idariSinir.minOf { it.second }
         val maxLon = idariSinir.maxOf { it.second }
 
-        // Önce landuse=residential ve building noktalarını çek
         val query = """
-            [out:json][timeout:20];
+            [out:json][timeout:15];
             (
               way["landuse"="residential"]($minLat,$minLon,$maxLat,$maxLon);
-              way["building"]($minLat,$minLon,$maxLat,$maxLon);
-              way["highway"~"^(residential|living_street|unclassified|tertiary)$"]($minLat,$minLon,$maxLat,$maxLon);
+              way["highway"~"^(residential|living_street|tertiary)$"]($minLat,$minLon,$maxLat,$maxLon);
             );
             out geom;
         """.trimIndent()
@@ -55,8 +52,7 @@ object YerlesimCekici {
                 for (i in 0 until elements.length()) {
                     val el = elements.getJSONObject(i)
                     val geom = el.optJSONArray("geometry") ?: continue
-                    // Performans için seyrelterek al
-                    val step = if (geom.length() > 10) 2 else 1
+                    val step = if (geom.length() > 8) 2 else 1
                     for (j in 0 until geom.length() step step) {
                         val pt = geom.getJSONObject(j)
                         val lat = pt.optDouble("lat")
@@ -67,8 +63,7 @@ object YerlesimCekici {
                     }
                 }
 
-                if (noktalar.size < 6) return@withContext null
-
+                if (noktalar.size < 4) return@withContext null
                 val hull = convexHull(noktalar)
                 if (hull.size < 3) return@withContext null
 
@@ -97,7 +92,6 @@ object YerlesimCekici {
         return (a.second - o.second) * (b.first - o.first) - (a.first - o.first) * (b.second - o.second)
     }
 
-    // Andrew's monotone chain Convex Hull (yerleşim noktalarını dıştan saran en dar sınır)
     private fun convexHull(points: List<Pair<Double, Double>>): List<Pair<Double, Double>> {
         val sorted = points.distinct().sortedWith(compareBy({ it.second }, { it.first }))
         if (sorted.size <= 2) return sorted
