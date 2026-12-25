@@ -270,7 +270,22 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                             try {
                                 val geo = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                     val q = java.net.URLEncoder.encode("$mahalleAdi Mahallesi, Kahramanmaraş, Türkiye", "UTF-8")
-                                    val url = java.net.URL("https://nominatim.openstreetmap.org/search?q=$q&format=json&limit=1")
+                                    val merkezKonum = try {
+                                        mapRef?.locationComponent?.takeIf { it.isLocationComponentActivated }?.lastKnownLocation?.let {
+                                            LatLng(it.latitude, it.longitude)
+                                        }
+                                    } catch (_: Exception) { null }
+                                        ?: mapRef?.cameraPosition?.target
+                                        ?: LatLng(37.5847, 36.9371)
+                                    val minLon = merkezKonum.longitude - 0.15
+                                    val maxLon = merkezKonum.longitude + 0.15
+                                    val minLat = merkezKonum.latitude - 0.15
+                                    val maxLat = merkezKonum.latitude + 0.15
+                                    val url = java.net.URL(
+                                        "https://nominatim.openstreetmap.org/search?q=$q" +
+                                        "&format=json&limit=1&polygon_geojson=1" +
+                                        "&viewbox=$minLon,$maxLat,$maxLon,$minLat&bounded=0"
+                                    )
                                     val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
                                         setRequestProperty("User-Agent", "FSConnect-Ilaclama/1.0")
                                         connectTimeout = 6000
