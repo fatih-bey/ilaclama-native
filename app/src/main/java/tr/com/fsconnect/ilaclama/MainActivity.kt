@@ -192,6 +192,12 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             lineColor(org.maplibre.android.style.expressions.Expression.get("renk")),
             lineWidth(2.2f)
         ))
+        style.addSource(GeoJsonSource("yollar-src", """{"type":"FeatureCollection","features":[]}"""))
+        style.addLayer(LineLayer("yollar-line", "yollar-src").withProperties(
+            lineColor(org.maplibre.android.style.expressions.Expression.get("renk")),
+            lineWidth(3.0f),
+            lineOpacity(0.9f)
+        ))
         style.addSource(GeoJsonSource("draw-src", """{"type":"FeatureCollection","features":[]}"""))
         style.addLayer(FillLayer("draw-fill", "draw-src").withProperties(
             fillColor("#0EA5E9"), fillOpacity(0.18f)
@@ -984,7 +990,22 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                     katmanlariGuncelle()
                     val avgLat = enBuyukPoly.map { it.first }.average()
                     val avgLon = enBuyukPoly.map { it.second }.average()
-                    mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(avgLat, avgLon), 14.0))
+                    mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(avgLat, avgLon), 14.5))
+                    val merkezPalet = listOf(
+                        "#EF4444", "#F97316", "#F59E0B", "#EAB308", "#84CC16",
+                        "#22C55E", "#10B981", "#14B8A6", "#06B6D4", "#0EA5E9",
+                        "#3B82F6", "#6366F1", "#8B5CF6", "#A855F7", "#D946EF",
+                        "#EC4899", "#F43F5E"
+                    )
+                    val mIdx = tumMahalleler.filter { it.tur.equals("MERKEZ", ignoreCase = true) }.indexOfFirst { it.ad == secilen.ad }
+                    val secilenRenk = if (mIdx >= 0) merkezPalet[mIdx % merkezPalet.size] else "#0EA5E9"
+                    scope.launch {
+                        val yolGeo = OverpassSokakCekici.mahalleYolGeoJsonGetir(
+                            enBuyukPoly.map { LatLng(it.first, it.second) },
+                            secilenRenk
+                        )
+                        styleRef?.getSourceAs<GeoJsonSource>("yollar-src")?.setGeoJson(yolGeo)
+                    }
                     durumMesaji = "${secilen.ad} yerleşim alanı taranıyor..."
                     scope.launch {
                         val yerlesim = YerlesimCekici.yerlesimSiniriGetir(enBuyukPoly)

@@ -121,4 +121,65 @@ object OverpassSokakCekici {
         }
         return sonuc
     }
+
+    /**
+     * Verilen mahalle poligonunun icindeki tum sokak/yol cizgilerini (LineString)
+     * mahalle siniriyla ayni renkte GeoJSON olarak dondurur.
+     */
+    suspend fun mahalleYolGeoJsonGetir(
+        poligon: List<LatLng>,
+        renk: String
+    ): String = withContext(Dispatchers.IO) {
+        if (poligon.size < 3) return@withContext """{"type":"FeatureCollection","features":[]}"""
+        val minLat = poligon.minOf { it.latitude }
+        val maxLat = poligon.maxOf { it.latitude }
+        val minLng = poligon.minOf { it.longitude }
+        val maxLng = poligon.maxOf { it.longitude }
+
+        val sorgu = """
+            [out:json][timeout:25];
+            way["highway"~"^(residential|living_street|unclassified|tertiary|secondary|primary|service|road)$"]($minLat,$minLng,$maxLat,$maxLng);
+            out geom tags;
+        """.trimIndent()
+
+        val body = "data=${java.net.URLEncoder.encode(sorgu, "UTF-8")}"
+            .toRequestBody("application/x-www-form-urlencoded".toMediaType())
+
+        val request = Request.Builder()
+            .url("https://overpass-api.de/api/interpreter")
+            .header("User-Agent", "FS-Ilaclama-Native/1.0 (fsconnect.com.tr)")
+            .post(body)
+            .build()
+
+        val features = mutableListOf<String>()
+        try {
+            client.newCall(request).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext """{"type":"FeatureCollection","features":[]}"""
+                val raw = resp.body?.string().orEmpty()
+                if (raw.isBlank()) return@withContext """{"type":"FeatureCollection","features":[]}"""
+                val elements = JSONObject(raw).optJSONArray("elements") ?: return@withContext """{"type":"FeatureCollection","features":[]}"""
+                for (i in 0 until elements.length()) {
+                    val el = elements.optJSONObject(i) ?: continue
+                    val geom = el.optJSONArray("geometry") ?: continue
+                    if (geom.length() < 2) continue
+                    val tags = el.optJSONObject("tags")
+                    val ad = (tags?.optString("name") ?: "İsimsiz Yol").replace("\"", "")
+                    val id = el.optLong("id")
+                    val pts = mutableListOf<LatLng>()
+                    for (j in 0 until geom.length()) {
+                        val pt = geom.optJSONObject(j) ?: continue
+                        val lat = pt.optDouble("lat", Double.NaN)
+                        val lon = pt.optDouble("lon", Double.NaN)
+                        if (!lat.isNaN() && !lon.isNaN()) pts.add(LatLng(lat, lon))
+                    }
+                    val iceride = pts.filter { poligonIcindeMi(it, poligon) }
+                    if (iceride.size >= 2) {
+                        val coords = iceride.joinToString(",") { "[${it.longitude},${it.latitude}]" }
+                        features.add("""{"type":"Feature","geometry":{"type":"LineString","coordinates":[$coords]},"properties":{"id":"$id","ad":"$ad","renk":"$renk"}}""")
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+        """{"type":"FeatureCollection","features":[${features.joinToString(",")}]}"""
+    }
 }
