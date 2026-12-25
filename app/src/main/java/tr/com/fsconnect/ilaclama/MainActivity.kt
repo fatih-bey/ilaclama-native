@@ -890,7 +890,21 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                     val avgLat = enBuyukPoly.map { it.first }.average()
                     val avgLon = enBuyukPoly.map { it.second }.average()
                     mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(avgLat, avgLon), 14.0))
-                    durumMesaji = "${secilen.ad} (${secilen.tur}) yüklendi"
+                    durumMesaji = "${secilen.ad} yerleşim alanı taranıyor..."
+                    scope.launch {
+                        val yerlesim = YerlesimCekici.yerlesimSiniriGetir(enBuyukPoly)
+                        if (yerlesim != null && yerlesim.size >= 3) {
+                            cizimNoktalari.clear()
+                            cizimNoktalari.addAll(yerlesim)
+                            katmanlariGuncelle()
+                            val yLat = yerlesim.map { it.latitude }.average()
+                            val yLon = yerlesim.map { it.longitude }.average()
+                            mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(yLat, yLon), 15.0))
+                            durumMesaji = "${secilen.ad} yerleşim sınırı çizildi (boş arazi hariç)"
+                        } else {
+                            durumMesaji = "${secilen.ad} idari sınırı yüklendi (yerleşim detayı bulunamadı)"
+                        }
+                    }
                 }
             }
         )
