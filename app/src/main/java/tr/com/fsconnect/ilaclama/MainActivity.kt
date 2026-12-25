@@ -340,24 +340,12 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                         }
                         val cevap = if (sonuc.aksiyon == "bol_ve_baslat" || yakalananSayi in 2..4) {
                             val sayi = if (yakalananSayi in 2..4) yakalananSayi else (sonuc.paftaSayisi ?: 2)
-                            if (cizimNoktalari.size < 3) {
-                                val b = mapRef?.projection?.visibleRegion?.latLngBounds
-                                if (b != null) {
-                                    cizimNoktalari.clear()
-                                    val dLat = (b.latitudeNorth - b.latitudeSouth) * 0.2
-                                    val dLng = (b.longitudeEast - b.longitudeWest) * 0.2
-                                    cizimNoktalari.add(LatLng(b.latitudeNorth - dLat, b.longitudeWest + dLng))
-                                    cizimNoktalari.add(LatLng(b.latitudeNorth - dLat, b.longitudeEast - dLng))
-                                    cizimNoktalari.add(LatLng(b.latitudeSouth + dLat, b.longitudeEast - dLng))
-                                    cizimNoktalari.add(LatLng(b.latitudeSouth + dLat, b.longitudeWest + dLng))
-                                    katmanlariGuncelle()
-                                }
-                            }
+                            // Yedek dikdörtgen çizimi kapatıldı: sadece gerçek mahalle poligonu veya elle çizim bölünecek
                             if (cizimNoktalari.size >= 3) {
                                 paftayaBol(sayi)
                                 "${sonuc.mahalle ?: "Bölge"} $sayi paftaya bölündü"
                             } else {
-                                "Harita hazır değil, önce bölgeyi ekrana getirin"
+                                "Mahalle sınırı bulunamadı. Lütfen mahalle adını tekrar söyleyin veya elle çizin."
                             }
                         } else {
                             "${sonuc.mahalle ?: text} için rota hazırlanıyor"
