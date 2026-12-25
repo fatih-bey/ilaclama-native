@@ -272,21 +272,10 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                             try {
                                 val geo = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                     val q = java.net.URLEncoder.encode("$mahalleAdi Mahallesi, Kahramanmaraş, Türkiye", "UTF-8")
-                                    val merkezKonum = try {
-                                        mapRef?.locationComponent?.takeIf { it.isLocationComponentActivated }?.lastKnownLocation?.let {
-                                            LatLng(it.latitude, it.longitude)
-                                        }
-                                    } catch (_: Exception) { null }
-                                        ?: mapRef?.cameraPosition?.target
-                                        ?: LatLng(37.5847, 36.9371)
-                                    val minLon = merkezKonum.longitude - 0.15
-                                    val maxLon = merkezKonum.longitude + 0.15
-                                    val minLat = merkezKonum.latitude - 0.15
-                                    val maxLat = merkezKonum.latitude + 0.15
                                     val url = java.net.URL(
                                         "https://nominatim.openstreetmap.org/search?q=$q" +
-                                        "&format=json&limit=5&polygon_geojson=1" +
-                                        "&viewbox=$minLon,$maxLat,$maxLon,$minLat&bounded=1"
+                                        "&format=json&limit=10&polygon_geojson=1" +
+                                        "&viewbox=36.50,38.10,37.70,37.10&bounded=1"
                                     )
                                     val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
                                         setRequestProperty("User-Agent", "FSConnect-Ilaclama/1.0")
@@ -297,15 +286,23 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                                     val arr = org.json.JSONArray(body)
                                     if (arr.length() > 0) {
                                         var secilenObj: org.json.JSONObject? = null
+                                        var yedekMarasObj: org.json.JSONObject? = null
                                         for (idx in 0 until arr.length()) {
                                             val aday = arr.getJSONObject(idx)
+                                            val ad = aday.optString("display_name", "").lowercase()
+                                            val latA = aday.optString("lat", "0").toDoubleOrNull() ?: 0.0
+                                            val lonA = aday.optString("lon", "0").toDoubleOrNull() ?: 0.0
+                                            val marasIci = (ad.contains("kahramanmara") || (latA in 37.10..38.10 && lonA in 36.50..37.70))
+                                            if (!marasIci) continue
+                                            if (yedekMarasObj == null) yedekMarasObj = aday
                                             val gTip = aday.optJSONObject("geojson")?.optString("type")
                                             if (gTip == "Polygon" || gTip == "MultiPolygon") {
                                                 secilenObj = aday
                                                 break
                                             }
                                         }
-                                        val obj = secilenObj ?: arr.getJSONObject(0)
+                                        val obj = secilenObj ?: yedekMarasObj
+                                        if (obj == null) return@withContext null
                                         val merkez = LatLng(obj.getDouble("lat"), obj.getDouble("lon"))
                                         val polyPts = mutableListOf<LatLng>()
                                         val gj = obj.optJSONObject("geojson")
