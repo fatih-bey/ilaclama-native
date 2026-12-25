@@ -576,7 +576,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                         }
 
                         map.addOnMapClickListener { point ->
-                            if (cizimModu && !gezinmeModu) {
+                            if (false && cizimModu && !gezinmeModu) { // Harita kilidi kapatildi: artik dokunarak kose eklenir
                                 cizimNoktalari.add(point)
                                 katmanlariGuncelle()
                                 durumMesaji = "Nokta eklendi (${cizimNoktalari.size} köşe)"
