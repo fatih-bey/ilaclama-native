@@ -708,11 +708,11 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                                 val yonBilgi = if (mesafe < 1000) "$mesafe metre" else String.format("%.1f kilometre", mesafe / 1000.0)
                                 val mesaj = "${eski.paftaNo} numaralı pafta tamamlandı! Şimdi $sonrakiPaftaNo numaralı paftaya geçin, başlangıç noktası $yonBilgi mesafede."
                                 durumMesaji = mesaj
-                                voiceEngine.konus(mesaj) { d -> durumMesaji = d }
+                                scope.launch { voiceEngine.konus(mesaj) { d -> durumMesaji = d } }
                             } else if (sokaklar.all { it.tamamlandi }) {
                                 val mesaj = "Tebrikler, mahalledeki tüm paftalar ve sokaklar tamamlandı!"
                                 durumMesaji = mesaj
-                                voiceEngine.konus(mesaj) { d -> durumMesaji = d }
+                                scope.launch { voiceEngine.konus(mesaj) { d -> durumMesaji = d } }
                             }
                         }
                     }
