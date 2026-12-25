@@ -313,7 +313,10 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                                             val marasIci = (latA in 37.10..38.10 && lonA in 36.50..37.70)
                                             if (!marasIci) continue
                                             val gTip = aday.optJSONObject("geojson")?.optString("type")
-                                            if (gTip == "Polygon" || gTip == "MultiPolygon") {
+                                            val sinif = aday.optString("class", "")
+                                            val tip = aday.optString("type", "")
+                                            val mahalleMi = (sinif == "boundary" || tip == "administrative" || tip == "suburb" || tip == "neighbourhood")
+                                            if (mahalleMi && (gTip == "Polygon" || gTip == "MultiPolygon")) {
                                                 secilenObj = aday
                                                 break
                                             }
