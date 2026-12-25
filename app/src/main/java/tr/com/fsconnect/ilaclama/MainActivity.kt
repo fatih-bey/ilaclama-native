@@ -233,12 +233,12 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
     }
 
     fun katmanlariGuncelle() {
-        mapRef?.style?.getSourceAs<org.maplibre.android.style.sources.GeoJsonSource>("arac-iz-source")?.let { src ->
+        mapRef?.style?.getSourceAs<org.maplibre.android.style.sources.GeoJsonSource>("arac-iz-source")?.let { src: org.maplibre.android.style.sources.GeoJsonSource ->
             if (PaftaTakipMotoru.izNoktalari.size >= 2) {
                 val coords = PaftaTakipMotoru.izNoktalari.joinToString(",") { "[${it.longitude},${it.latitude}]" }
-                src.setGeoJson("{"type":"Feature","geometry":{"type":"LineString","coordinates":[$coords]}}")
+                src.setGeoJson("""{"type":"Feature","geometry":{"type":"LineString","coordinates":[$coords]}}""".trimIndent())
             } else {
-                src.setGeoJson("{"type":"FeatureCollection","features":[]}")
+                src.setGeoJson("""{"type":"FeatureCollection","features":[]}""")
             }
         }
 
