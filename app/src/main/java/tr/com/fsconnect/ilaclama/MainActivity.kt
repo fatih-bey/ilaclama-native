@@ -332,6 +332,13 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         fused.lastLocation.addOnSuccessListener { loc ->
             if (loc != null) {
                 mevcutKonum = LatLng(loc.latitude, loc.longitude)
+                PaftaTakipMotoru.konumGuncelle(
+                    yeniKonum = LatLng(loc.latitude, loc.longitude),
+                    aracYonDerece = if (loc.hasBearing()) loc.bearing else null,
+                    konus = { msg -> scope.launch { voiceEngine.konus(msg) } },
+                    durumGuncelle = { msg -> durumMesaji = msg }
+                )
+                katmanlariGuncelle()
                 katmanlariGuncelle()
                 mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(mevcutKonum, 16.5))
                 durumMesaji = "Konum ortalandı (${String.format("%.4f", loc.latitude)}, ${String.format("%.4f", loc.longitude)})"
