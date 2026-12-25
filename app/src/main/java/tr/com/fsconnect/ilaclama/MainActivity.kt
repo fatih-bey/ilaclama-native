@@ -283,7 +283,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                                     val maxLat = merkezKonum.latitude + 0.15
                                     val url = java.net.URL(
                                         "https://nominatim.openstreetmap.org/search?q=$q" +
-                                        "&format=json&limit=1&polygon_geojson=1" +
+                                        "&format=json&limit=5&polygon_geojson=1" +
                                         "&viewbox=$minLon,$maxLat,$maxLon,$minLat&bounded=0"
                                     )
                                     val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
@@ -294,7 +294,16 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                                     val body = conn.inputStream.bufferedReader().readText()
                                     val arr = org.json.JSONArray(body)
                                     if (arr.length() > 0) {
-                                        val obj = arr.getJSONObject(0)
+                                        var secilenObj: org.json.JSONObject? = null
+                                        for (idx in 0 until arr.length()) {
+                                            val aday = arr.getJSONObject(idx)
+                                            val gTip = aday.optJSONObject("geojson")?.optString("type")
+                                            if (gTip == "Polygon" || gTip == "MultiPolygon") {
+                                                secilenObj = aday
+                                                break
+                                            }
+                                        }
+                                        val obj = secilenObj ?: arr.getJSONObject(0)
                                         LatLng(obj.getDouble("lat"), obj.getDouble("lon"))
                                     } else null
                                 }
