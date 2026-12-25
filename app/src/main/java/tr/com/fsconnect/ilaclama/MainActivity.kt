@@ -203,11 +203,13 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             durumMesaji = "Önce Çiz modunda en az 3 köşe noktası ekleyin"
             return
         }
-        paftalar = PaftaBolucu.paftalaraBol(cizimNoktalari.toList(), sayi)
+        paftalar = PaftaBolucu.paftalaraBol(cizimNoktalari.toList(), sayi, mevcutKonum)
         katmanlariGuncelle()
         val baslangic = PaftaBolucu.enUygunBaslangic(paftalar.first(), mevcutKonum)
         mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(baslangic, 16.5))
-        val mesaj = "$sayi pafta oluşturuldu. 1 numaralı paftanın en yakın girişine odaklanıldı."
+        val mesafeMetre = mevcutKonum.distanceTo(baslangic).toInt()
+        val yonBilgi = if (mesafeMetre < 1000) "$mesafeMetre metre" else String.format("%.1f kilometre", mesafeMetre / 1000.0)
+        val mesaj = "$sayi pafta en kısa rotaya göre sıralandı. 1 numaralı paftadan başlayın, başlangıç noktası $yonBilgi mesafede."
         durumMesaji = mesaj
         scope.launch {
             voiceEngine.konus(mesaj)
