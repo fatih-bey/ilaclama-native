@@ -14,6 +14,7 @@ import org.json.JSONObject
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 class VoiceEngine(private val context: Context) {
     private val prefs = context.getSharedPreferences("ilaclama_tts_prefs", Context.MODE_PRIVATE)
@@ -31,6 +32,7 @@ class VoiceEngine(private val context: Context) {
     fun sesSec(yeniSes: String) {
         aktifSes = yeniSes
     }
+
     private val client = OkHttpClient.Builder()
         .connectTimeout(2500, TimeUnit.MILLISECONDS)
         .readTimeout(18000, TimeUnit.MILLISECONDS)
@@ -39,6 +41,7 @@ class VoiceEngine(private val context: Context) {
     private var mediaPlayer: MediaPlayer? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private val istekSayaci = AtomicInteger(0)
 
     private val ttsUrl = "https://kumanda.fsconnect.com.tr/tts"
     private val token = "b10e0502ab92172d6c6f85256c320c5174d0e7a7195e8101"
@@ -54,7 +57,9 @@ class VoiceEngine(private val context: Context) {
     }
 
     suspend fun konus(metin: String, onDurum: (String) -> Unit = {}) {
-        durdur()
+        val buIstekId = istekSayaci.incrementAndGet()
+        withContext(Dispatchers.Main) { durdur() }
+
         val vpsBasarili = withContext(Dispatchers.IO) {
             try {
                 val json = JSONObject().apply {
@@ -69,15 +74,23 @@ class VoiceEngine(private val context: Context) {
                     .build()
 
                 client.newCall(req).execute().use { resp ->
+                    if (buIstekId != istekSayaci.get()) return@withContext true
                     if (!resp.isSuccessful) {
                         onDurum("VPS TTS HTTP ${resp.code}, cihaz sesine geçildi")
                         return@withContext false
                     }
                     val bytes = resp.body?.bytes() ?: return@withContext false
-                    val tempFile = File(context.cacheDir, "tts_son.wav")
+                    if (buIstekId != istekSayaci.get()) return@withContext true
+
+                    val tempFile = File(context.cacheDir, "tts_son_$buIstekId.wav")
                     tempFile.writeBytes(bytes)
 
                     withContext(Dispatchers.Main) {
+                        if (buIstekId != istekSayaci.get()) {
+                            tempFile.delete()
+                            return@withContext
+                        }
+                        durdur()
                         mediaPlayer = MediaPlayer().apply {
                             setAudioAttributes(
                                 AudioAttributes.Builder()
@@ -87,23 +100,31 @@ class VoiceEngine(private val context: Context) {
                             )
                             setDataSource(tempFile.absolutePath)
                             setVolume(1.0f, 1.0f)
+                            setOnCompletionListener {
+                                try { it.release() } catch (_: Exception) {}
+                                if (mediaPlayer === it) mediaPlayer = null
+                                tempFile.delete()
+                            }
                             prepare()
                             start()
                         }
-                        onDurum("EmelNeural okuyor")
+                        onDurum("$aktifSes okuyor")
                     }
                     true
                 }
             } catch (e: Exception) {
+                if (buIstekId != istekSayaci.get()) return@withContext true
                 onDurum("VPS ses hatası: ${e.javaClass.simpleName}, cihaz sesine geçildi")
                 false
             }
         }
 
-        if (!vpsBasarili) {
+        if (!vpsBasarili && buIstekId == istekSayaci.get()) {
             withContext(Dispatchers.Main) {
+                if (buIstekId != istekSayaci.get()) return@withContext
+                durdur()
                 if (ttsReady) {
-                    tts?.speak(metin, TextToSpeech.QUEUE_FLUSH, null, "ilaclama_tts")
+                    tts?.speak(metin, TextToSpeech.QUEUE_FLUSH, null, "ilaclama_tts_$buIstekId")
                 } else {
                     onDurum("Cihaz Türkçe TTS motoru hazır değil")
                 }
@@ -121,6 +142,7 @@ class VoiceEngine(private val context: Context) {
     }
 
     fun kapat() {
+        istekSayaci.incrementAndGet()
         durdur()
         tts?.shutdown()
     }

@@ -45,6 +45,8 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.layers.PropertyFactory.*
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.expressions.Expression
@@ -170,6 +172,51 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 lineColor(AndroidColor.parseColor(paftaRenkleri[i])), lineWidth(3.0f)
             ))
         }
+        // Mevcut GPS Konum İşareti (Ben neredeyim?)
+        style.addSource(GeoJsonSource("konum-src", """{"type":"FeatureCollection","features":[]}"""))
+        style.addLayer(
+            CircleLayer("konum-circle", "konum-src").withProperties(
+                circleRadius(9f),
+                circleColor("#2563EB"),
+                circleStrokeWidth(3f),
+                circleStrokeColor("#FFFFFF")
+            )
+        )
+        // Pafta Numaraları (1, 2, 3, 4)
+        style.addSource(GeoJsonSource("pafta-label-src", """{"type":"FeatureCollection","features":[]}"""))
+        style.addLayer(
+            SymbolLayer("pafta-label-layer", "pafta-label-src").withProperties(
+                textField(Expression.get("label")),
+                textSize(16f),
+                textColor("#FFFFFF"),
+                textHaloColor("#0F172A"),
+                textHaloWidth(2.0f),
+                textAllowOverlap(true),
+                textIgnorePlacement(true)
+            )
+        )
+        // Şoför Başlangıç Noktası (BAŞLA)
+        style.addSource(GeoJsonSource("baslangic-src", """{"type":"FeatureCollection","features":[]}"""))
+        style.addLayer(
+            CircleLayer("baslangic-circle", "baslangic-src").withProperties(
+                circleRadius(10f),
+                circleColor("#16A34A"),
+                circleStrokeWidth(3f),
+                circleStrokeColor("#FACC15")
+            )
+        )
+        style.addLayer(
+            SymbolLayer("baslangic-label", "baslangic-src").withProperties(
+                textField(Expression.get("label")),
+                textSize(13f),
+                textColor("#FACC15"),
+                textHaloColor("#0F172A"),
+                textHaloWidth(2.0f),
+                textOffset(arrayOf(0f, -1.6f)),
+                textAllowOverlap(true),
+                textIgnorePlacement(true)
+            )
+        )
     }
 
     fun katmanlariGuncelle() {
@@ -189,6 +236,49 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             } else {
                 src?.setGeoJson("""{"type":"FeatureCollection","features":[]}""")
             }
+        }
+    
+        // Mavi GPS konum noktasını güncelle
+        val konumGeo = """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[${mevcutKonum.longitude},${mevcutKonum.latitude}]},"properties":{}}]}"""
+        style.getSourceAs<GeoJsonSource>("konum-src")?.setGeoJson(konumGeo)
+
+        // Pafta numaralarını (1, 2, 3, 4) ve en yakın başlangıç noktasını hesapla
+        val labelFeatures = mutableListOf<String>()
+        var enYakinMesafe = Double.MAX_VALUE
+        var enYakinNokta: LatLng? = null
+        var enYakinPaftaNo = -1
+
+        paftalar.forEachIndexed { idx, pts ->
+            if (pts.isNotEmpty()) {
+                val avgLat = pts.map { it.latitude }.average()
+                val avgLon = pts.map { it.longitude }.average()
+                labelFeatures.add(
+                    """{"type":"Feature","geometry":{"type":"Point","coordinates":[$avgLon,$avgLat]},"properties":{"label":"${idx + 1}"}}"""
+                )
+                for (pt in pts) {
+                    val dLat = pt.latitude - mevcutKonum.latitude
+                    val dLon = pt.longitude - mevcutKonum.longitude
+                    val distSq = dLat * dLat + dLon * dLon
+                    if (distSq < enYakinMesafe) {
+                        enYakinMesafe = distSq
+                        enYakinNokta = pt
+                        enYakinPaftaNo = idx + 1
+                    }
+                }
+            }
+        }
+        style.getSourceAs<GeoJsonSource>("pafta-label-src")?.setGeoJson(
+            """{"type":"FeatureCollection","features":[${labelFeatures.joinToString(",")}]}"""
+        )
+        if (enYakinNokta != null && enYakinPaftaNo > 0) {
+            style.getSourceAs<GeoJsonSource>("baslangic-src")?.setGeoJson(
+                """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[${enYakinNokta!!.longitude},${enYakinNokta!!.latitude}]},"properties":{"label":"BAŞLA (P$enYakinPaftaNo)"}}]}"""
+            )
+            durumMesaji = "En hızlı başlangıç: Pafta $enYakinPaftaNo köşesi"
+        } else {
+            style.getSourceAs<GeoJsonSource>("baslangic-src")?.setGeoJson(
+                """{"type":"FeatureCollection","features":[]}"""
+            )
         }
     }
 
@@ -220,6 +310,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         fused.lastLocation.addOnSuccessListener { loc ->
             if (loc != null) {
                 mevcutKonum = LatLng(loc.latitude, loc.longitude)
+                katmanlariGuncelle()
                 mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(mevcutKonum, 16.5))
                 durumMesaji = "Konum ortalandı (${String.format("%.4f", loc.latitude)}, ${String.format("%.4f", loc.longitude)})"
             } else {
