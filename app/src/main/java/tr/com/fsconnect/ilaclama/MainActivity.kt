@@ -128,6 +128,17 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
     val paftaRenkleri = listOf("#3B82F6", "#22C55E", "#F59E0B", "#A855F7")
 
     fun katmanlariKur(style: Style) {
+        if (style.getSource("arac-iz-source") == null) {
+            style.addSource(org.maplibre.android.style.sources.GeoJsonSource("arac-iz-source"))
+            style.addLayer(
+                org.maplibre.android.style.layers.LineLayer("arac-iz-layer", "arac-iz-source").withProperties(
+                    org.maplibre.android.style.layers.PropertyFactory.lineColor(android.graphics.Color.parseColor("#22C55E")),
+                    org.maplibre.android.style.layers.PropertyFactory.lineWidth(5.5f),
+                    org.maplibre.android.style.layers.PropertyFactory.lineOpacity(0.9f)
+                )
+            )
+        }
+
         styleRef = style
         if (style.getSource("mahalle-src") == null) {
             style.addSource(GeoJsonSource("mahalle-src", URI("asset://dulkadiroglu_mahalleler.geojson")))
@@ -222,6 +233,15 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
     }
 
     fun katmanlariGuncelle() {
+        mapRef?.style?.getSourceAs<org.maplibre.android.style.sources.GeoJsonSource>("arac-iz-source")?.let { src ->
+            if (PaftaTakipMotoru.izNoktalari.size >= 2) {
+                val coords = PaftaTakipMotoru.izNoktalari.joinToString(",") { "[${it.longitude},${it.latitude}]" }
+                src.setGeoJson("{"type":"Feature","geometry":{"type":"LineString","coordinates":[$coords]}}")
+            } else {
+                src.setGeoJson("{"type":"FeatureCollection","features":[]}")
+            }
+        }
+
         val st = styleRef ?: return
         if (izNoktalari.size >= 2) {
             val izPts = izNoktalari.map { org.maplibre.geojson.Point.fromLngLat(it.longitude, it.latitude) }
@@ -399,6 +419,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                             // Eski çizim, pafta ve sokakları kesin sıfırla
                             cizimNoktalari.clear()
                             paftalar = emptyList()
+                            PaftaTakipMotoru.sifirla()
                             sokaklar.clear()
                             seciliPafta = null
                             katmanlariGuncelle()
