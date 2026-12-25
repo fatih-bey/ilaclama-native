@@ -47,6 +47,8 @@ import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.PropertyFactory.*
 import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.android.style.expressions.Expression
+import java.net.URI
 
 class MainActivity : ComponentActivity() {
     private lateinit var voiceEngine: VoiceEngine
@@ -123,6 +125,35 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
 
     fun katmanlariKur(style: Style) {
         styleRef = style
+        if (style.getSource("mahalle-src") == null) {
+            style.addSource(GeoJsonSource("mahalle-src", URI("asset://dulkadiroglu_mahalleler.geojson")))
+            style.addLayer(
+                FillLayer("mahalle-fill", "mahalle-src").withProperties(
+                    fillColor(
+                        Expression.match(
+                            Expression.get("TUR"),
+                            Expression.literal("MERKEZ"), Expression.color(AndroidColor.parseColor("#3B82F6")),
+                            Expression.literal("KIRSAL"), Expression.color(AndroidColor.parseColor("#22C55E")),
+                            Expression.color(AndroidColor.parseColor("#94A3B8"))
+                        )
+                    ),
+                    fillOpacity(0.10f)
+                )
+            )
+            style.addLayer(
+                LineLayer("mahalle-line", "mahalle-src").withProperties(
+                    lineColor(
+                        Expression.match(
+                            Expression.get("TUR"),
+                            Expression.literal("MERKEZ"), Expression.color(AndroidColor.parseColor("#2563EB")),
+                            Expression.literal("KIRSAL"), Expression.color(AndroidColor.parseColor("#16A34A")),
+                            Expression.color(AndroidColor.parseColor("#64748B"))
+                        )
+                    ),
+                    lineWidth(1.5f)
+                )
+            )
+        }
         style.addSource(GeoJsonSource("draw-src", """{"type":"FeatureCollection","features":[]}"""))
         style.addLayer(FillLayer("draw-fill", "draw-src").withProperties(
             fillColor("#0EA5E9"), fillOpacity(0.18f)
@@ -407,23 +438,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                         map.setStyle(
                             Style.Builder().fromUri(haritaStilUri(geceModu))
                         ) { style ->
-                            styleRef = style
-                            style.addSource(GeoJsonSource("draw-src", """{"type":"FeatureCollection","features":[]}"""))
-                            style.addLayer(FillLayer("draw-fill", "draw-src").withProperties(
-                                fillColor("#0EA5E9"), fillOpacity(0.18f)
-                            ))
-                            style.addLayer(LineLayer("draw-line", "draw-src").withProperties(
-                                lineColor("#0EA5E9"), lineWidth(3.5f)
-                            ))
-                            for (i in 0..3) {
-                                style.addSource(GeoJsonSource("pafta-src-$i", """{"type":"FeatureCollection","features":[]}"""))
-                                style.addLayer(FillLayer("pafta-fill-$i", "pafta-src-$i").withProperties(
-                                    fillColor(paftaRenkleri[i]), fillOpacity(0.28f)
-                                ))
-                                style.addLayer(LineLayer("pafta-line-$i", "pafta-src-$i").withProperties(
-                                    lineColor(AndroidColor.parseColor(paftaRenkleri[i])), lineWidth(3.0f)
-                                ))
-                            }
+                            katmanlariKur(style)
                             map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(37.5847, 36.9371), 13.0))
                         }
 
