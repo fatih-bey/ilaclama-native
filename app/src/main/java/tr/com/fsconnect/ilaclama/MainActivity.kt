@@ -521,6 +521,21 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                                 }
                             } catch (_: Exception) {}
                         }
+                        if (bulunanAd == null && temizMahalle.isNotBlank()) {
+                            val yerel = try { MahalleRepo.bul(context, temizMahalle) } catch (_: Exception) { null }
+                            if (yerel != null && yerel.poligonlar.isNotEmpty()) {
+                                val enBuyuk = yerel.poligonlar.maxByOrNull { it.size } ?: emptyList()
+                                if (enBuyuk.size >= 3) {
+                                    bulunanAd = yerel.ad
+                                    cizimNoktalari.clear()
+                                    enBuyuk.forEach { (lat, lon) -> cizimNoktalari.add(LatLng(lat, lon)) }
+                                    val mLat = enBuyuk.map { it.first }.average()
+                                    val mLon = enBuyuk.map { it.second }.average()
+                                    mapRef?.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(mLat, mLon), 15.0))
+                                    katmanlariGuncelle()
+                                }
+                            }
+                        }
                         val cevap = if (sonuc.aksiyon == "bol_ve_baslat" || yakalananSayi in 2..4) {
                             val sayi = if (yakalananSayi in 2..4) yakalananSayi else (sonuc.paftaSayisi ?: 2)
                             if (cizimNoktalari.size >= 3) {
@@ -839,6 +854,13 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 onClick = {
                     cizimModu = !cizimModu
                     if (cizimModu) {
+                        val hedef = mevcutKonum ?: mapRef?.cameraPosition?.target
+                        if (hedef != null) {
+                            val mevcutZoom = mapRef?.cameraPosition?.zoom ?: 13.0
+                            if (mevcutZoom < 15.5) {
+                                mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(hedef, 16.0))
+                            }
+                        }
                         gezinmeModu = false
                         durumMesaji = "Kendim Çiz açık — Haritaya dokunarak köşe ekleyin"
                     }
