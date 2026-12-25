@@ -693,7 +693,29 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 val idx = sokaklar.indexOfFirst { it.id == id }
                 if (idx != -1) {
                     val eski = sokaklar[idx]
-                    sokaklar[idx] = eski.copy(tamamlandi = !eski.tamamlandi)
+                    val yeniDurum = !eski.tamamlandi
+                    sokaklar[idx] = eski.copy(tamamlandi = yeniDurum)
+                    if (yeniDurum) {
+                        val buPaftaSokaklari = sokaklar.filter { it.paftaNo == eski.paftaNo }
+                        if (buPaftaSokaklari.isNotEmpty() && buPaftaSokaklari.all { it.tamamlandi }) {
+                            val sonrakiPaftaNo = eski.paftaNo + 1
+                            if (sonrakiPaftaNo <= paftalar.size) {
+                                seciliPafta = sonrakiPaftaNo
+                                val sonrakiPafta = paftalar[sonrakiPaftaNo - 1]
+                                val baslangic = PaftaBolucu.enUygunBaslangic(sonrakiPafta, mevcutKonum)
+                                mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(baslangic, 16.5))
+                                val mesafe = mevcutKonum.distanceTo(baslangic).toInt()
+                                val yonBilgi = if (mesafe < 1000) "$mesafe metre" else String.format("%.1f kilometre", mesafe / 1000.0)
+                                val mesaj = "${eski.paftaNo} numaralı pafta tamamlandı! Şimdi $sonrakiPaftaNo numaralı paftaya geçin, başlangıç noktası $yonBilgi mesafede."
+                                durumMesaji = mesaj
+                                voiceEngine.konus(mesaj) { d -> durumMesaji = d }
+                            } else if (sokaklar.all { it.tamamlandi }) {
+                                val mesaj = "Tebrikler, mahalledeki tüm paftalar ve sokaklar tamamlandı!"
+                                durumMesaji = mesaj
+                                voiceEngine.konus(mesaj) { d -> durumMesaji = d }
+                            }
+                        }
+                    }
                 }
             },
             onSokagaGit = { sokak ->
