@@ -9,6 +9,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import org.maplibre.android.geometry.LatLng
 import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 
 object YerlesimCekici {
     private val client = OkHttpClient.Builder()
@@ -26,12 +27,10 @@ object YerlesimCekici {
         val minLon = idariSinir.minOf { it.second }
         val maxLon = idariSinir.maxOf { it.second }
 
+        // Sadece GERÇEK yerleşim adası (landuse=residential) poligonlarını çek
         val query = """
             [out:json][timeout:15];
-            (
-              way["landuse"="residential"]($minLat,$minLon,$maxLat,$maxLon);
-              way["highway"~"^(residential|living_street|tertiary)$"]($minLat,$minLon,$maxLat,$maxLon);
-            );
+            way["landuse"="residential"]($minLat,$minLon,$maxLat,$maxLon);
             out geom;
         """.trimIndent()
 
@@ -48,30 +47,51 @@ object YerlesimCekici {
                 val jsonStr = resp.body?.string() ?: return@withContext null
                 val elements = JSONObject(jsonStr).optJSONArray("elements") ?: return@withContext null
 
-                val noktalar = mutableListOf<Pair<Double, Double>>()
+                var enIyiPoligon: List<Pair<Double, Double>>? = null
+                var enBuyukAlan = 0.0
+
                 for (i in 0 until elements.length()) {
                     val el = elements.getJSONObject(i)
                     val geom = el.optJSONArray("geometry") ?: continue
-                    val step = if (geom.length() > 8) 2 else 1
-                    for (j in 0 until geom.length() step step) {
+                    if (geom.length() < 4) continue
+
+                    val poly = ArrayList<Pair<Double, Double>>(geom.length())
+                    var icerdekiSayi = 0
+                    for (j in 0 until geom.length()) {
                         val pt = geom.getJSONObject(j)
                         val lat = pt.optDouble("lat")
                         val lon = pt.optDouble("lon")
+                        poly.add(lat to lon)
                         if (noktaPoligonIcindeMi(lat, lon, idariSinir)) {
-                            noktalar.add(lat to lon)
+                            icerdekiSayi++
+                        }
+                    }
+
+                    // Noktaların en az %60'ı bu mahallenin idari sınırı içindeyse kabul et (yan mahalleye taşmasın)
+                    if (icerdekiSayi.toDouble() / poly.size >= 0.60) {
+                        val alan = poligonAlani(poly)
+                        if (alan > enBuyukAlan) {
+                            enBuyukAlan = alan
+                            enIyiPoligon = poly
                         }
                     }
                 }
 
-                if (noktalar.size < 4) return@withContext null
-                val hull = convexHull(noktalar)
-                if (hull.size < 3) return@withContext null
-
-                hull.map { LatLng(it.first, it.second) }
+                enIyiPoligon?.map { LatLng(it.first, it.second) }
             }
         } catch (_: Exception) {
             null
         }
+    }
+
+    private fun poligonAlani(poly: List<Pair<Double, Double>>): Double {
+        var area = 0.0
+        var j = poly.size - 1
+        for (i in poly.indices) {
+            area += (poly[j].second + poly[i].second) * (poly[j].first - poly[i].first)
+            j = i
+        }
+        return abs(area / 2.0)
     }
 
     private fun noktaPoligonIcindeMi(lat: Double, lon: Double, poly: List<Pair<Double, Double>>): Boolean {
@@ -86,34 +106,5 @@ object YerlesimCekici {
             j = i
         }
         return inside
-    }
-
-    private fun cross(o: Pair<Double, Double>, a: Pair<Double, Double>, b: Pair<Double, Double>): Double {
-        return (a.second - o.second) * (b.first - o.first) - (a.first - o.first) * (b.second - o.second)
-    }
-
-    private fun convexHull(points: List<Pair<Double, Double>>): List<Pair<Double, Double>> {
-        val sorted = points.distinct().sortedWith(compareBy({ it.second }, { it.first }))
-        if (sorted.size <= 2) return sorted
-
-        val lower = mutableListOf<Pair<Double, Double>>()
-        for (p in sorted) {
-            while (lower.size >= 2 && cross(lower[lower.size - 2], lower[lower.size - 1], p) <= 0) {
-                lower.removeAt(lower.size - 1)
-            }
-            lower.add(p)
-        }
-
-        val upper = mutableListOf<Pair<Double, Double>>()
-        for (p in sorted.asReversed()) {
-            while (upper.size >= 2 && cross(upper[upper.size - 2], upper[upper.size - 1], p) <= 0) {
-                upper.removeAt(upper.size - 1)
-            }
-            upper.add(p)
-        }
-
-        lower.removeAt(lower.size - 1)
-        upper.removeAt(upper.size - 1)
-        return lower + upper
     }
 }
