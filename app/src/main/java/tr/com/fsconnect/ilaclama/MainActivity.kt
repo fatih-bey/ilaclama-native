@@ -411,7 +411,18 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                                 aramaAdaylari.add(0, "$ayrilmis Mahallesi, Kahramanmaraş, Türkiye")
                             }
 
-                            try {
+                            // ÖNCE yerel Dulkadiroğlu GeoJSON (105 mahalle) içinde ara
+                            val yerelMah = MahalleRepo.isimleAra(context, temizMahalle)
+                            if (yerelMah != null && yerelMah.poligonlar.isNotEmpty()) {
+                                val enBuyukPoly = yerelMah.poligonlar.maxByOrNull { it.size } ?: yerelMah.poligonlar[0]
+                                cizimNoktalari.clear()
+                                enBuyukPoly.forEach { (lat, lon) -> cizimNoktalari.add(LatLng(lat, lon)) }
+                                bulunanAd = yerelMah.ad
+                                katmanlariGuncelle()
+                                val avgLat = enBuyukPoly.map { it.first }.average()
+                                val avgLon = enBuyukPoly.map { it.second }.average()
+                                mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(avgLat, avgLon), 14.2))
+                            } else try {
                                 val geo = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                     for (sorguMetni in aramaAdaylari.distinct()) {
                                         val q = java.net.URLEncoder.encode(sorguMetni, "UTF-8")

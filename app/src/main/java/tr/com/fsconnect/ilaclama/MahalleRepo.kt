@@ -14,10 +14,14 @@ data class MahalleSinir(
 )
 
 object MahalleRepo {
+    @Volatile
+    private var cache: List<MahalleSinir>? = null
+
     fun yukle(
         context: Context,
         assetName: String = "dulkadiroglu_mahalleler.geojson"
     ): List<MahalleSinir> {
+        cache?.let { return it }
         val jsonText = context.assets.open(assetName).bufferedReader().use { it.readText() }
         val features = JSONObject(jsonText).getJSONArray("features")
         val liste = ArrayList<MahalleSinir>(features.length())
@@ -48,7 +52,36 @@ object MahalleRepo {
                 )
             )
         }
+        cache = liste
         return liste
+    }
+
+    private fun normalize(metin: String): String {
+        return metin
+            .lowercase()
+            .replace("ç", "c")
+            .replace("ğ", "g")
+            .replace("ı", "i")
+            .replace("ö", "o")
+            .replace("ş", "s")
+            .replace("ü", "u")
+            .replace("i\u0307", "i")
+            .replace("mahallesi", "")
+            .replace("mahalle", "")
+            .replace("mah.", "")
+            .replace("mah", "")
+            .replace("mh.", "")
+            .replace("mh", "")
+            .replace(Regex("[^a-z0-9]"), "")
+    }
+
+    fun isimleAra(context: Context, aranan: String): MahalleSinir? {
+        val normAranan = normalize(aranan)
+        if (normAranan.isEmpty()) return null
+        val liste = yukle(context)
+        // Önce birebir eşleşme, sonra içerme eşleşmesi
+        return liste.firstOrNull { normalize(it.ad) == normAranan }
+            ?: liste.firstOrNull { normalize(it.ad).contains(normAranan) || normAranan.contains(normalize(it.ad)) }
     }
 
     private fun ringToLatLon(ring: JSONArray): List<Pair<Double, Double>> {
