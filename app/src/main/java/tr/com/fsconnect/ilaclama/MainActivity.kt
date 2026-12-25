@@ -269,6 +269,11 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                         }
                         if (temizMahalle.length >= 2) {
                             val mahalleAdi = temizMahalle
+                            // Eski mahallenin cizim/pafta/sokak verilerini KESIN olarak temizle
+                            cizimNoktalari.clear()
+                            paftalar = emptyList()
+                            sokaklar.clear()
+                            katmanlariGuncelle()
                             try {
                                 val geo = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                     val q = java.net.URLEncoder.encode("$mahalleAdi Mahallesi, Kahramanmaraş, Türkiye", "UTF-8")
