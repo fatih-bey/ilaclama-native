@@ -304,11 +304,37 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                                             }
                                         }
                                         val obj = secilenObj ?: arr.getJSONObject(0)
-                                        LatLng(obj.getDouble("lat"), obj.getDouble("lon"))
+                                        val merkez = LatLng(obj.getDouble("lat"), obj.getDouble("lon"))
+                                        val polyPts = mutableListOf<LatLng>()
+                                        val gj = obj.optJSONObject("geojson")
+                                        if (gj != null) {
+                                            val tip = gj.optString("type")
+                                            val coords = gj.optJSONArray("coordinates")
+                                            val halka = when (tip) {
+                                                "Polygon" -> coords?.optJSONArray(0)
+                                                "MultiPolygon" -> coords?.optJSONArray(0)?.optJSONArray(0)
+                                                else -> null
+                                            }
+                                            if (halka != null) {
+                                                val adim = maxOf(1, halka.length() / 60)
+                                                for (i in 0 until halka.length() step adim) {
+                                                    val pt = halka.optJSONArray(i) ?: continue
+                                                    polyPts.add(LatLng(pt.getDouble(1), pt.getDouble(0)))
+                                                }
+                                            }
+                                        }
+                                        Pair(merkez, polyPts)
                                     } else null
                                 }
                                 if (geo != null) {
-                                    mapRef?.moveCamera(CameraUpdateFactory.newLatLngZoom(geo, 14.5))
+                                    val merkez = geo.first
+                                    val sinir = geo.second
+                                    mapRef?.moveCamera(CameraUpdateFactory.newLatLngZoom(merkez, 14.5))
+                                    if (sinir.size >= 3) {
+                                        cizimNoktalari.clear()
+                                        cizimNoktalari.addAll(sinir)
+                                        katmanlariGuncelle()
+                                    }
                                 }
                             } catch (_: Exception) {}
                         }
