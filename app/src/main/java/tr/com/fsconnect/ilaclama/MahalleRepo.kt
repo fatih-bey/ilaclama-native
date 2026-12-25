@@ -68,12 +68,8 @@ object MahalleRepo {
             .replace("ş", "s")
             .replace("ü", "u")
             .replace("i\u0307", "i")
-            .replace("mahallesi", "")
-            .replace("mahalle", "")
-            .replace("mah.", "")
-            .replace("mah", "")
-            .replace("mh.", "")
-            .replace("mh", "")
+            .replace(Regex("\\b(mahallesi|mahalle|mah\\.?|mh\\.?)\\b"), "")
+            .replace(Regex("\\b(kahramanmaras|dulkadiroglu|ilcesi|ilce)\\b"), "")
             .replace(Regex("[^a-z0-9]"), "")
     }
 
@@ -82,11 +78,12 @@ object MahalleRepo {
         if (normAranan.isEmpty()) return null
         val liste = yukle(context)
         return liste.firstOrNull { normalize(it.ad) == normAranan }
+            ?: liste.firstOrNull { normalize(it.ad).startsWith(normAranan) }
             ?: if (normAranan.length >= 3) {
-                liste.firstOrNull {
+                liste.filter {
                     val normAd = normalize(it.ad)
                     normAd.contains(normAranan) || normAranan.contains(normAd)
-                }
+                }.minByOrNull { kotlin.math.abs(normalize(it.ad).length - normAranan.length) }
             } else null
     }
 
