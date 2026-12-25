@@ -94,6 +94,8 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
 
     var mapRef by remember { mutableStateOf<MapLibreMap?>(null) }
     var styleRef by remember { mutableStateOf<Style?>(null) }
+    var mahalleDialogAcik by remember { mutableStateOf(false) }
+    val tumMahalleler = remember { MahalleRepo.yukle(context) }
     var durumMesaji by remember { mutableStateOf("Hazır — Konum ve mikrofon izni kontrol ediliyor") }
     var dinliyor by remember { mutableStateOf(false) }
     var cizimModu by remember { mutableStateOf(false) }
@@ -628,6 +630,10 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 Spacer(Modifier.width(6.dp))
                 Text("Ses Test")
             }
+            Spacer(Modifier.width(4.dp))
+            Button(onClick = { mahalleDialogAcik = true }) {
+                Text("Mahalle")
+            }
             Spacer(Modifier.width(6.dp))
             IconButton(
                 onClick = {
@@ -866,4 +872,28 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         )
         }
     }
+
+    if (mahalleDialogAcik) {
+        MahalleSecimDialog(
+            mahalleler = tumMahalleler,
+            onDismiss = { mahalleDialogAcik = false },
+            onSec = { secilen ->
+                mahalleDialogAcik = false
+                if (secilen.poligonlar.isNotEmpty()) {
+                    val enBuyukPoly = secilen.poligonlar.maxByOrNull { it.size } ?: secilen.poligonlar[0]
+                    cizimNoktalari.clear()
+                    paftalar = emptyList()
+                    sokaklar.clear()
+                    seciliPafta = null
+                    enBuyukPoly.forEach { (lat, lon) -> cizimNoktalari.add(LatLng(lat, lon)) }
+                    katmanlariGuncelle()
+                    val avgLat = enBuyukPoly.map { it.first }.average()
+                    val avgLon = enBuyukPoly.map { it.second }.average()
+                    mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(avgLat, avgLon), 14.0))
+                    durumMesaji = "${secilen.ad} (${secilen.tur}) yüklendi"
+                }
+            }
+        )
+    }
+
 }

@@ -3,6 +3,7 @@ package tr.com.fsconnect.ilaclama
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Locale
 
 data class MahalleSinir(
     val ad: String,
@@ -16,13 +17,14 @@ data class MahalleSinir(
 object MahalleRepo {
     @Volatile
     private var cache: List<MahalleSinir>? = null
+    private val trLocale = Locale("tr", "TR")
 
     fun yukle(
         context: Context,
         assetName: String = "dulkadiroglu_mahalleler.geojson"
     ): List<MahalleSinir> {
         cache?.let { return it }
-        val jsonText = context.assets.open(assetName).bufferedReader().use { it.readText() }
+        val jsonText = context.assets.open(assetName).bufferedReader(Charsets.UTF_8).use { it.readText() }
         val features = JSONObject(jsonText).getJSONArray("features")
         val liste = ArrayList<MahalleSinir>(features.length())
 
@@ -33,7 +35,7 @@ object MahalleRepo {
             val coords = geom.getJSONArray("coordinates")
             val poligonlar = mutableListOf<List<Pair<Double, Double>>>()
 
-            if (geom.getString("type") == "Polygon") {
+            if (geom.optString("type") == "Polygon") {
                 poligonlar.add(ringToLatLon(coords.getJSONArray(0)))
             } else {
                 for (p in 0 until coords.length()) {
@@ -43,11 +45,11 @@ object MahalleRepo {
 
             liste.add(
                 MahalleSinir(
-                    ad = props.optString("AD", "Bilinmiyor"),
-                    tur = props.optString("TUR", ""),
-                    turDetay = props.optString("TUR_DETAY", ""),
-                    kimlikNo = props.optString("KIMLIKNO", ""),
-                    mahId = props.optString("MAH_ID", ""),
+                    ad = props.optString("AD", "Bilinmiyor").trim(),
+                    tur = props.optString("TUR", "").trim(),
+                    turDetay = props.optString("TUR_DETAY", "").trim(),
+                    kimlikNo = props.optString("KIMLIKNO", "").trim(),
+                    mahId = props.optString("MAH_ID", "").trim(),
                     poligonlar = poligonlar
                 )
             )
@@ -58,7 +60,7 @@ object MahalleRepo {
 
     private fun normalize(metin: String): String {
         return metin
-            .lowercase()
+            .lowercase(trLocale)
             .replace("ç", "c")
             .replace("ğ", "g")
             .replace("ı", "i")
@@ -79,16 +81,20 @@ object MahalleRepo {
         val normAranan = normalize(aranan)
         if (normAranan.isEmpty()) return null
         val liste = yukle(context)
-        // Önce birebir eşleşme, sonra içerme eşleşmesi
         return liste.firstOrNull { normalize(it.ad) == normAranan }
-            ?: liste.firstOrNull { normalize(it.ad).contains(normAranan) || normAranan.contains(normalize(it.ad)) }
+            ?: if (normAranan.length >= 3) {
+                liste.firstOrNull {
+                    val normAd = normalize(it.ad)
+                    normAd.contains(normAranan) || normAranan.contains(normAd)
+                }
+            } else null
     }
 
     private fun ringToLatLon(ring: JSONArray): List<Pair<Double, Double>> {
         val out = ArrayList<Pair<Double, Double>>(ring.length())
         for (j in 0 until ring.length()) {
             val pt = ring.getJSONArray(j)
-            out.add(pt.getDouble(1) to pt.getDouble(0)) // lat, lon
+            out.add(pt.getDouble(1) to pt.getDouble(0))
         }
         return out
     }
