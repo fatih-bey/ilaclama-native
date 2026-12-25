@@ -266,9 +266,9 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                             sonuc.mahalle
                         } else {
                             text.replace(
-                                Regex("(?i)(mahallesi|mahalle|mah\.?|pafta|paftaya|böl|bol|bölün|ayır|ikiye|üçe|dörde|2|3|4|iki|üç|dört|ilaçla|git|göster|ve|ile|lütfen)"),
+                                Regex("(?i)(mahallesi|mahalle|mah\\.?|pafta|paftaya|böl|bol|bölün|ayır|ikiye|üçe|dörde|2|3|4|iki|üç|dört|ilaçla|git|göster|ve|ile|lütfen)"),
                                 " "
-                            ).replace(Regex("\s+"), " ").trim()
+                            ).replace(Regex("\\s+"), " ").trim()
                         }
                         var bulunanAd: String? = null
                         if (temizMahalle.length >= 2) {
