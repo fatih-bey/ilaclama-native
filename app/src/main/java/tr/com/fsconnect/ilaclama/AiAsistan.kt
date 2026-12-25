@@ -39,9 +39,10 @@ object AiAsistan {
                 client.newCall(req).execute().use { resp ->
                     if (resp.isSuccessful) {
                         val obj = JSONObject(resp.body?.string() ?: "{}")
+                        val mahalleHam = obj.optString("mahalle").takeIf { it.isNotBlank() && it != "null" }
                         return@withContext AiKomutSonuc(
                             aksiyon = obj.optString("aksiyon", "rota_ciz"),
-                            mahalle = obj.optString("mahalle").takeIf { it.isNotBlank() && it != "null" },
+                            mahalle = mahalleHam?.let { mahalleTemizle(it) },
                             paftaSayisi = if (obj.isNull("pafta_sayisi")) null else obj.optInt("pafta_sayisi"),
                             secilenPaftaNo = if (obj.isNull("secilen_pafta_no")) null else obj.optInt("secilen_pafta_no"),
                             kaynak = "Gemini VPS"
@@ -55,21 +56,36 @@ object AiAsistan {
         return yerelCozumle(metin)
     }
 
+    private fun mahalleTemizle(ham: String): String {
+        return ham
+            .replace(Regex("(?i)['’]?(i|ı|u|ü|yi|yı|yu|yü|ye|ya|e|a)\\b(?=\\s*(2|3|4|iki|üç|dört|pafta|böl|bol))"), "")
+            .replace(
+                Regex("(?i)\\b(mahallesi|mahalle|mah\\.?|paftaya|paftalara|pafta|bölün|böl|bol|ayır|ayir|ilaçla|ilacla|git|göster|goster|çiz|ciz|başlat|baslat|lütfen|lutfen|ve|ile|ikiye|üçe|dörde|2'ye|3'e|4'e|iki|üç|uc|dört|dort|[1-4])\\b"),
+                " "
+            )
+            .replace(Regex("\\s+"), " ")
+            .trim()
+    }
+
     private fun yerelCozumle(ham: String): AiKomutSonuc {
         val m = ham.lowercase()
-            .replace(Regex("\\biki\\b"), "2")
-            .replace(Regex("\\büç\\b|\\buc\\b"), "3")
-            .replace(Regex("\\bdört\\b|\\bdort\\b"), "4")
+            .replace(Regex("\\biki(ye)?\\b"), "2")
+            .replace(Regex("\\büç(e)?\\b|\\buc(e)?\\b"), "3")
+            .replace(Regex("\\bdört\\b|\\bdort\\b|\\bdörde\\b"), "4")
 
-        val paftaMatch = Regex("([2-4])\\s*pafta").find(m)
+        val paftaMatch = Regex("([2-4])\\s*(pafta|'ye|'e|ye|e)?\\s*(böl|bol|bölün|ayır|pafta)").find(m)
+            ?: Regex("\\b([2-4])\\b").find(m)
+
+        val temiz = mahalleTemizle(ham).ifEmpty { null }
+
         if (paftaMatch != null) {
             return AiKomutSonuc(
                 aksiyon = "bol_ve_baslat",
-                mahalle = m.replace(Regex("([1-4])\\s*pafta\\w*"), "").trim().ifEmpty { null },
+                mahalle = temiz,
                 paftaSayisi = paftaMatch.groupValues[1].toIntOrNull(),
                 kaynak = "yerel"
             )
         }
-        return AiKomutSonuc(aksiyon = "rota_ciz", mahalle = ham.trim(), kaynak = "yerel")
+        return AiKomutSonuc(aksiyon = "rota_ciz", mahalle = temiz, kaynak = "yerel")
     }
 }
