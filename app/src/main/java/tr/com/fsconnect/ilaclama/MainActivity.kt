@@ -699,7 +699,8 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                             }
                             MotionEvent.ACTION_MOVE -> {
                                 val son = cizimNoktalari.lastOrNull()
-                                if (son == null || son.distanceTo(latLng) > 12.0) {
+                                // Parmak titremesini önlemek için 35m aralıkla nokta al
+                                if (son == null || son.distanceTo(latLng) > 35.0) {
                                     cizimNoktalari.add(latLng)
                                     katmanlariGuncelle()
                                 }
@@ -707,17 +708,24 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                             }
                             MotionEvent.ACTION_UP -> {
                                 if (cizimNoktalari.size >= 3) {
-                                    // Fazla sik noktalari sadelestir
+                                    // Douglas-Peucker benzeri akıllı sadeleştirme (~25m tolerans)
                                     val temiz = mutableListOf<LatLng>()
-                                    for (i in cizimNoktalari.indices) {
-                                        if (i == 0 || i == cizimNoktalari.lastIndex || i % 2 == 0) {
-                                            temiz.add(cizimNoktalari[i])
+                                    temiz.add(cizimNoktalari.first())
+                                    for (i in 1 until cizimNoktalari.lastIndex) {
+                                        val onceki = temiz.last()
+                                        val simdiki = cizimNoktalari[i]
+                                        val sonraki = cizimNoktalari[i + 1]
+                                        if (onceki.distanceTo(simdiki) > 45.0 || simdiki.distanceTo(sonraki) > 90.0) {
+                                            temiz.add(simdiki)
                                         }
+                                    }
+                                    if (temiz.last().distanceTo(cizimNoktalari.last()) > 20.0) {
+                                        temiz.add(cizimNoktalari.last())
                                     }
                                     cizimNoktalari.clear()
                                     cizimNoktalari.addAll(temiz)
                                     katmanlariGuncelle()
-                                    durumMesaji = "Serbest çizim tamamlandı (${cizimNoktalari.size} nokta) — Şimdi paftaya bölebilirsiniz"
+                                    durumMesaji = "Temiz çizim hazır (${cizimNoktalari.size} köşe) — Şimdi paftaya bölebilirsiniz"
                                 }
                                 true
                             }
