@@ -529,8 +529,8 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                                     bulunanAd = yerel.ad
                                     cizimNoktalari.clear()
                                     enBuyuk.forEach { (lat, lon) -> cizimNoktalari.add(LatLng(lat, lon)) }
-                                    val mLat = enBuyuk.map { it.first }.average()
-                                    val mLon = enBuyuk.map { it.second }.average()
+                                    val mLat = cizimNoktalari.map { it.latitude }.average()
+                                    val mLon = cizimNoktalari.map { it.longitude }.average()
                                     mapRef?.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(mLat, mLon), 15.0))
                                     katmanlariGuncelle()
                                 }
