@@ -4,9 +4,22 @@ import android.location.Location
 import org.maplibre.android.geometry.LatLng
 import kotlin.math.*
 
+data class SokakHedef(
+    val ad: String,
+    val konum: LatLng,
+    var tamamlandi: Boolean = false
+)
+
+enum class PaftaAsama {
+    BAYRAGA_GIDIS,
+    SOKAK_ILACLAMA
+}
+
 data class PaftaDurum(
     val ad: String,
     val merkez: LatLng,
+    val sokaklar: MutableList<SokakHedef> = mutableListOf(),
+    var asama: PaftaAsama = PaftaAsama.BAYRAGA_GIDIS,
     var tamamlandi: Boolean = false
 )
 
@@ -38,13 +51,38 @@ object PaftaTakipMotoru {
         }
     }
 
+    fun paftalariSokaklarlaHazirla(
+        merkezler: List<LatLng>,
+        paftaSokaklari: List<List<SokakHedef>>,
+        konus: (String) -> Unit
+    ) {
+        paftaListesi.clear()
+        merkezler.forEachIndexed { idx, pt ->
+            val sokakList = paftaSokaklari.getOrNull(idx)?.toMutableList() ?: mutableListOf()
+            paftaListesi.add(
+                PaftaDurum(
+                    ad = "Pafta ${idx + 1}",
+                    merkez = pt,
+                    sokaklar = sokakList,
+                    asama = PaftaAsama.BAYRAGA_GIDIS,
+                    tamamlandi = false
+                )
+            )
+        }
+        aktifIndex = 0
+        takipAktif = paftaListesi.isNotEmpty()
+        if (takipAktif) {
+            val ilkSokakSayisi = paftaListesi[0].sokaklar.size
+            konus("Toplam ${paftaListesi.size} pafta hazır. ${paftaListesi[0].ad} başlangıç bayrağına yönelin. Bu paftada $ilkSokakSayisi sokak var.")
+        }
+    }
+
     fun konumGuncelle(
         yeniKonum: LatLng,
         aracYonDerece: Float?,
         konus: (String) -> Unit,
         durumGuncelle: (String) -> Unit
     ) {
-        // 1. İz bırakma (en az 8 metre hareket ettiyse iz ekle)
         val sonIz = izNoktalari.lastOrNull()
         if (sonIz == null || mesafeMetre(sonIz, yeniKonum) >= 8.0) {
             izNoktalari.add(yeniKonum)
@@ -53,41 +91,109 @@ object PaftaTakipMotoru {
         if (!takipAktif || paftaListesi.isEmpty() || aktifIndex >= paftaListesi.size) return
 
         val aktifPafta = paftaListesi[aktifIndex]
-        val mesafe = mesafeMetre(yeniKonum, aktifPafta.merkez)
+        val simdi = System.currentTimeMillis()
 
-        // 2. Pafta tamamlanma / geçiş kontrolü (hedef merkezine 45m yaklaşınca geç)
-        if (!aktifPafta.tamamlandi && mesafe < 45.0) {
-            aktifPafta.tamamlandi = true
-            if (aktifIndex + 1 < paftaListesi.size) {
-                aktifIndex++
-                val sonraki = paftaListesi[aktifIndex]
-                val msg = "${aktifPafta.ad} tamamlandı. ${sonraki.ad} hedefine geçiliyor."
+        if (aktifPafta.asama == PaftaAsama.BAYRAGA_GIDIS) {
+            val mesafe = mesafeMetre(yeniKonum, aktifPafta.merkez)
+
+            if (mesafe < 45.0) {
+                if (aktifPafta.sokaklar.isNotEmpty()) {
+                    aktifPafta.asama = PaftaAsama.SOKAK_ILACLAMA
+                    val ilkSokak = enYakinKalanSokak(aktifPafta, yeniKonum)
+                    val msg = "${aktifPafta.ad} başlangıç noktasına ulaşıldı. Şimdi ilk hedef: ${ilkSokak?.ad ?: "sokak"}."
+                    durumGuncelle(msg)
+                    konus(msg)
+                    sonAnonsZamani = simdi
+                    return
+                } else {
+                    sonrakiPaftayaGec(aktifPafta, konus, durumGuncelle)
+                    return
+                }
+            }
+
+            if (simdi - sonAnonsZamani > 15_000L) {
+                sonAnonsZamani = simdi
+                val yonMetin = yonCumlesi(yeniKonum, aktifPafta.merkez, aracYonDerece)
+                val yuvarlak = ((mesafe / 10).toInt() * 10).coerceAtLeast(10)
+                val msg = "${aktifPafta.ad} başlangıç bayrağına $yuvarlak metre, $yonMetin"
                 durumGuncelle(msg)
                 konus(msg)
-                sonAnonsZamani = System.currentTimeMillis()
+            }
+            return
+        }
+
+        val hedefSokak = enYakinKalanSokak(aktifPafta, yeniKonum)
+        if (hedefSokak == null) {
+            sonrakiPaftayaGec(aktifPafta, konus, durumGuncelle)
+            return
+        }
+
+        val mesafe = mesafeMetre(yeniKonum, hedefSokak.konum)
+
+        if (mesafe < 30.0) {
+            hedefSokak.tamamlandi = true
+            val siradaki = enYakinKalanSokak(aktifPafta, yeniKonum)
+            if (siradaki != null) {
+                val kalanSayi = aktifPafta.sokaklar.count { !it.tamamlandi }
+                val yonMetin = yonCumlesi(yeniKonum, siradaki.konum, aracYonDerece)
+                val msg = "${hedefSokak.ad} tamamlandı. Kalan $kalanSayi sokak. Sıradaki: ${siradaki.ad}, $yonMetin"
+                durumGuncelle(msg)
+                konus(msg)
+                sonAnonsZamani = simdi
                 return
             } else {
-                takipAktif = false
-                val msg = "Tüm paftalar tamamlandı. Geçmiş olsun."
-                durumGuncelle(msg)
-                konus(msg)
+                sonrakiPaftayaGec(aktifPafta, konus, durumGuncelle)
                 return
             }
         }
 
-        // 3. Şoföre periyodik sesli yol tarifi (en az 18 saniyede bir)
-        val simdi = System.currentTimeMillis()
-        if (simdi - sonAnonsZamani > 18_000L) {
+        if (simdi - sonAnonsZamani > 12_000L) {
             sonAnonsZamani = simdi
-            val yonMetin = if (aracYonDerece != null) {
-                yonTarifi(aracYonDerece, kerteriz(yeniKonum, aktifPafta.merkez))
-            } else {
-                "hedefe doğru"
-            }
-            val yuvarlakMesafe = ((mesafe / 10).toInt() * 10).coerceAtLeast(10)
-            val msg = "${aktifPafta.ad} başlangıç bayrağına ${yuvarlakMesafe} metre, $yonMetin devam edin."
+            val yonMetin = yonCumlesi(yeniKonum, hedefSokak.konum, aracYonDerece)
+            val yuvarlak = ((mesafe / 10).toInt() * 10).coerceAtLeast(10)
+            val msg = "${hedefSokak.ad} için $yuvarlak metre, $yonMetin"
             durumGuncelle(msg)
             konus(msg)
+        }
+    }
+
+    private fun enYakinKalanSokak(pafta: PaftaDurum, konum: LatLng): SokakHedef? {
+        return pafta.sokaklar
+            .filter { !it.tamamlandi }
+            .minByOrNull { mesafeMetre(konum, it.konum) }
+    }
+
+    private fun sonrakiPaftayaGec(
+        bitenPafta: PaftaDurum,
+        konus: (String) -> Unit,
+        durumGuncelle: (String) -> Unit
+    ) {
+        bitenPafta.tamamlandi = true
+        if (aktifIndex + 1 < paftaListesi.size) {
+            aktifIndex++
+            val sonraki = paftaListesi[aktifIndex]
+            val msg = "${bitenPafta.ad} tamamlandı. Şimdi ${sonraki.ad} başlangıç bayrağına yönelin."
+            durumGuncelle(msg)
+            konus(msg)
+            sonAnonsZamani = System.currentTimeMillis()
+        } else {
+            takipAktif = false
+            val msg = "Tüm paftalar ve sokaklar tamamlandı. Mahalle bitti, geçmiş olsun."
+            durumGuncelle(msg)
+            konus(msg)
+        }
+    }
+
+    private fun yonCumlesi(konum: LatLng, hedef: LatLng, aracYonDerece: Float?): String {
+        return if (aracYonDerece != null) {
+            when (yonTarifi(aracYonDerece, kerteriz(konum, hedef))) {
+                "düz" -> "düz devam edin."
+                "sağa" -> "sağa dönün."
+                "sola" -> "sola dönün."
+                else -> "U dönüşü yapın."
+            }
+        } else {
+            "hedefe doğru ilerleyin."
         }
     }
 
