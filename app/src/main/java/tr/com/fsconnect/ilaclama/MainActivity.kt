@@ -233,16 +233,16 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         style.addSource(GeoJsonSource("konum-src", """{"type":"FeatureCollection","features":[]}"""))
         style.addLayer(
             CircleLayer("konum-circle", "konum-src").withProperties(
-                circleRadius(14f),
+                circleRadius(18f),
                 circleColor("#2563EB"),
-                circleStrokeWidth(3f),
+                circleStrokeWidth(4f),
                 circleStrokeColor("#FFFFFF")
             )
         )
         style.addLayer(
             SymbolLayer("konum-ok", "konum-src").withProperties(
                 textField("▲"),
-                textSize(20f),
+                textSize(24f),
                 textColor("#FFFFFF"),
                 textAllowOverlap(true),
                 textIgnorePlacement(true),
@@ -268,7 +268,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             CircleLayer("baslangic-circle", "baslangic-src").withProperties(
                 circleRadius(10f),
                 circleColor("#16A34A"),
-                circleStrokeWidth(3f),
+                circleStrokeWidth(4f),
                 circleStrokeColor("#FACC15")
             )
         )
@@ -393,7 +393,8 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                     aracBearing = loc.bearing.toDouble()
                 }
                 val konumGeo = """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[${yeni.longitude},${yeni.latitude}]},"properties":{"bearing":$aracBearing}}]}"""
-                styleRef?.getSourceAs<GeoJsonSource>("konum-src")?.setGeoJson(konumGeo)
+                val kSrc = styleRef?.getSourceAs<GeoJsonSource>("konum-src")
+                if (kSrc != null) { kSrc.setGeoJson(konumGeo) }
                 if (guncelSurusModu) {
                     val camPos = org.maplibre.android.camera.CameraPosition.Builder()
                         .target(yeni)
