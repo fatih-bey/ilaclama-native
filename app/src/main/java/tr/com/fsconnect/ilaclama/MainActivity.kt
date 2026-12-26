@@ -601,7 +601,20 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 sokaklar.clear()
                 sokaklar.addAll(cekilenSokaklar)
                 seciliPafta = 1
-                val bilgi = "${cekilenSokaklar.size} gerçek sokak listelendi."
+                val merkezler = paftalar.map { PaftaBolucu.paftaMerkezi(it) }
+                val gruplar = Array(paftalar.size) { mutableListOf<SokakHedef>() }
+                cekilenSokaklar.forEach { s ->
+                    val enYakinIdx = merkezler.indices.minByOrNull { idx ->
+                        PaftaTakipMotoru.mesafeMetre(s.konum, merkezler[idx])
+                    } ?: 0
+                    gruplar[enYakinIdx].add(SokakHedef(ad = s.ad, konum = s.konum))
+                }
+                PaftaTakipMotoru.paftalariSokaklarlaHazirla(
+                    merkezler = merkezler,
+                    paftaSokaklari = gruplar.toList(),
+                    konus = { msg -> scope.launch { voiceEngine.konus(msg) } }
+                )
+                val bilgi = "${cekilenSokaklar.size} gerçek sokak ${paftalar.size} paftaya dağıtıldı. 1. pafta başlangıç bayrağına yönelin."
                 durumMesaji = bilgi
                 voiceEngine.konus(bilgi)
             } else {
