@@ -192,7 +192,12 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             lineColor(org.maplibre.android.style.expressions.Expression.get("renk")),
             lineWidth(2.2f)
         ))
-        style.addSource(GeoJsonSource("yollar-src", """{"type":"FeatureCollection","features":[]}"""))
+        val yollarJson = try {
+            context.assets.open("dulkadiroglu_merkez_yollar.geojson").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } catch (_: Exception) {
+            """{"type":"FeatureCollection","features":[]}"""
+        }
+        style.addSource(GeoJsonSource("yollar-src", yollarJson))
         style.addLayer(LineLayer("yollar-line", "yollar-src").withProperties(
             lineColor(org.maplibre.android.style.expressions.Expression.get("renk")),
             lineWidth(3.0f),
