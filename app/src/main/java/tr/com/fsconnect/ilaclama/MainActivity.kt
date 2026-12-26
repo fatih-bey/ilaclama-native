@@ -693,17 +693,21 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                     scope.launch {
                         voiceEngine.konus("Sistemler hazır, sineklere saldırabiliriz... Hehe.") { d -> durumMesaji = d }
                     }
-                }
+                },
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
             ) {
-                Icon(Icons.Default.VolumeUp, contentDescription = "Ses Test")
-                Spacer(Modifier.width(6.dp))
-                Text("Ses Test")
+                Icon(Icons.Default.VolumeUp, contentDescription = "Ses Test", modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Ses", fontSize = 12.sp, maxLines = 1)
             }
             Spacer(Modifier.width(4.dp))
-            Button(onClick = { mahalleDialogAcik = true }) {
-                Text("Mahalle")
+            Button(
+                onClick = { mahalleDialogAcik = true },
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Text("Mahalle", fontSize = 12.sp, maxLines = 1)
             }
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(2.dp))
             IconButton(
                 onClick = {
                     geceModu = !geceModu
@@ -712,12 +716,14 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                         katmanlariGuncelle()
                     }
                     durumMesaji = if (geceModu) "Gece haritası (SYNC 4)" else "Gündüz haritası (OSM)"
-                }
+                },
+                modifier = Modifier.size(38.dp)
             ) {
                 Icon(
                     imageVector = if (geceModu) Icons.Default.LightMode else Icons.Default.DarkMode,
                     contentDescription = "Harita Teması",
-                    tint = if (geceModu) Color(0xFFFACC15) else Color(0xFF93C5FD)
+                    tint = if (geceModu) Color(0xFFFACC15) else Color(0xFF93C5FD),
+                    modifier = Modifier.size(22.dp)
                 )
             }
             }
