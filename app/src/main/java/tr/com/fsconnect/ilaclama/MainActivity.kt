@@ -67,59 +67,35 @@ private fun aracOkBitmap(): android.graphics.Bitmap {
     val c = android.graphics.Canvas(bmp)
     val cx = sz / 2f
 
-    // Alt golge
     val shadowPath = android.graphics.Path().apply {
-        moveTo(cx, 16f)
-        lineTo(sz - 28f, sz - 24f)
-        lineTo(cx, sz - 52f)
-        lineTo(28f, sz - 24f)
-        close()
+        moveTo(cx, 16f); lineTo(sz - 28f, sz - 24f); lineTo(cx, sz - 52f); lineTo(28f, sz - 24f); close()
     }
     val shadowPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.argb(120, 0, 0, 0)
-        style = android.graphics.Paint.Style.FILL
+        color = android.graphics.Color.argb(120, 0, 0, 0); style = android.graphics.Paint.Style.FILL
     }
-    c.save()
-    c.translate(0f, 6f)
-    c.drawPath(shadowPath, shadowPaint)
-    c.restore()
+    c.save(); c.translate(0f, 6f); c.drawPath(shadowPath, shadowPaint); c.restore()
 
-    // Ana ok govdesi (canli mavi)
     val arrowPath = android.graphics.Path().apply {
-        moveTo(cx, 14f)
-        lineTo(sz - 30f, sz - 28f)
-        lineTo(cx, sz - 56f)
-        lineTo(30f, sz - 28f)
-        close()
+        moveTo(cx, 14f); lineTo(sz - 30f, sz - 28f); lineTo(cx, sz - 56f); lineTo(30f, sz - 28f); close()
     }
     val fillPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.parseColor("#0EA5E9")
-        style = android.graphics.Paint.Style.FILL
+        color = android.graphics.Color.parseColor("#0EA5E9"); style = android.graphics.Paint.Style.FILL
     }
     c.drawPath(arrowPath, fillPaint)
 
-    // Sol yari parlak vurgu (3D gorunum)
     val leftHighlight = android.graphics.Path().apply {
-        moveTo(cx, 14f)
-        lineTo(cx, sz - 56f)
-        lineTo(30f, sz - 28f)
-        close()
+        moveTo(cx, 14f); lineTo(cx, sz - 56f); lineTo(30f, sz - 28f); close()
     }
     val leftPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.parseColor("#38BDF8")
-        style = android.graphics.Paint.Style.FILL
+        color = android.graphics.Color.parseColor("#38BDF8"); style = android.graphics.Paint.Style.FILL
     }
     c.drawPath(leftHighlight, leftPaint)
 
-    // Kalin beyaz dis cerceve
     val borderPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.WHITE
-        style = android.graphics.Paint.Style.STROKE
-        strokeWidth = 7f
-        strokeJoin = android.graphics.Paint.Join.ROUND
+        color = android.graphics.Color.WHITE; style = android.graphics.Paint.Style.STROKE
+        strokeWidth = 7f; strokeJoin = android.graphics.Paint.Join.ROUND
     }
     c.drawPath(arrowPath, borderPaint)
-
     return bmp
 }
 
@@ -175,42 +151,26 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
     var seciliSes by remember { mutableStateOf(voiceEngine.aktifSes) }
     var geceModu by remember { mutableStateOf(true) }
 
-    private fun haritaStilUri(geceModu: Boolean): String {
+    fun haritaStilUri(geceModu: Boolean): String {
     val styleJson = """{
       "version": 8,
       "sources": {
         "esri-uydu": {
           "type": "raster",
-          "tiles": [
-            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-          ],
+          "tiles": ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
           "tileSize": 256,
           "maxzoom": 19
         },
         "esri-etiket": {
           "type": "raster",
-          "tiles": [
-            "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
-          ],
+          "tiles": ["https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"],
           "tileSize": 256,
           "maxzoom": 19
         }
       },
       "layers": [
-        {
-          "id": "uydu-layer",
-          "type": "raster",
-          "source": "esri-uydu",
-          "minzoom": 0,
-          "maxzoom": 22
-        },
-        {
-          "id": "etiket-layer",
-          "type": "raster",
-          "source": "esri-etiket",
-          "minzoom": 0,
-          "maxzoom": 22
-        }
+        {"id": "uydu-layer", "type": "raster", "source": "esri-uydu", "minzoom": 0, "maxzoom": 22},
+        {"id": "etiket-layer", "type": "raster", "source": "esri-etiket", "minzoom": 0, "maxzoom": 22}
       ]
     }""".trimIndent()
     val f = java.io.File(java.lang.System.getProperty("java.io.tmpdir"), "uydu_stil.json")
