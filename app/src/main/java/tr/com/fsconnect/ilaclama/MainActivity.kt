@@ -60,6 +60,29 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.expressions.Expression
 import java.net.URI
 
+private fun aracOkBitmap(): android.graphics.Bitmap {
+    val sz = 128
+    val bmp = android.graphics.Bitmap.createBitmap(sz, sz, android.graphics.Bitmap.Config.ARGB_8888)
+    val c = android.graphics.Canvas(bmp)
+    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    // Dis beyaz cerceve
+    p.color = android.graphics.Color.WHITE
+    c.drawCircle(sz / 2f, sz / 2f, 44f, p)
+    // Ic mavi daire
+    p.color = android.graphics.Color.parseColor("#2563EB")
+    c.drawCircle(sz / 2f, sz / 2f, 36f, p)
+    // Sari yon oku (yukari bakan ucgen)
+    val path = android.graphics.Path()
+    path.moveTo(sz / 2f, 18f)
+    path.lineTo(sz / 2f + 22f, 58f)
+    path.lineTo(sz / 2f, 48f)
+    path.lineTo(sz / 2f - 22f, 58f)
+    path.close()
+    p.color = android.graphics.Color.parseColor("#FACC15")
+    c.drawPath(path, p)
+    return bmp
+}
+
 class MainActivity : ComponentActivity() {
     private lateinit var voiceEngine: VoiceEngine
 
@@ -317,6 +340,9 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
     
         // Mavi GPS konum noktasını güncelle
         val konumGeo = """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[${mevcutKonum.longitude},${mevcutKonum.latitude}]},"properties":{"bearing":$aracBearing}}]}"""
+        if (style.getImage("arac-ok-img") == null) {
+            style.addImage("arac-ok-img", aracOkBitmap())
+        }
         style.getSourceAs<GeoJsonSource>("konum-src")?.setGeoJson(konumGeo)
         try {
             if (style.getLayer("konum-circle") != null) {
