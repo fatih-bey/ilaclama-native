@@ -110,6 +110,8 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         "https://tiles.openfreemap.org/styles/liberty"
     }
     var mevcutKonum by remember { mutableStateOf(LatLng(37.5847, 36.9371)) }
+    var aracBearing by remember { mutableStateOf(0.0) }
+    var surusModu by remember { mutableStateOf(false) }
 
     val cizimNoktalari = remember { mutableStateListOf<LatLng>() }
     val izNoktalari = remember { mutableStateListOf<LatLng>() }
@@ -223,10 +225,20 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         style.addSource(GeoJsonSource("konum-src", """{"type":"FeatureCollection","features":[]}"""))
         style.addLayer(
             CircleLayer("konum-circle", "konum-src").withProperties(
-                circleRadius(9f),
+                circleRadius(14f),
                 circleColor("#2563EB"),
                 circleStrokeWidth(3f),
                 circleStrokeColor("#FFFFFF")
+            )
+        )
+        style.addLayer(
+            SymbolLayer("konum-ok", "konum-src").withProperties(
+                textField("▲"),
+                textSize(20f),
+                textColor("#FFFFFF"),
+                textAllowOverlap(true),
+                textIgnorePlacement(true),
+                textRotate(org.maplibre.android.style.expressions.Expression.get("bearing"))
             )
         )
         // Pafta Numaraları (1, 2, 3, 4)
@@ -295,7 +307,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         }
     
         // Mavi GPS konum noktasını güncelle
-        val konumGeo = """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[${mevcutKonum.longitude},${mevcutKonum.latitude}]},"properties":{}}]}"""
+        val konumGeo = """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[${mevcutKonum.longitude},${mevcutKonum.latitude}]},"properties":{"bearing":$aracBearing}}]}"""
         style.getSourceAs<GeoJsonSource>("konum-src")?.setGeoJson(konumGeo)
 
         // Pafta numaralarını (1, 2, 3, 4) ve en yakın başlangıç noktasını hesapla
@@ -366,6 +378,18 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         fused.lastLocation.addOnSuccessListener { loc ->
             if (loc != null) {
                 mevcutKonum = LatLng(loc.latitude, loc.longitude)
+                if (loc.hasBearing()) {
+                    aracBearing = loc.bearing.toDouble()
+                }
+                if (surusModu) {
+                    val camPos = org.maplibre.android.camera.CameraPosition.Builder()
+                        .target(mevcutKonum)
+                        .zoom(17.5)
+                        .tilt(52.0)
+                        .bearing(aracBearing)
+                        .build()
+                    mapRef?.animateCamera(CameraUpdateFactory.newCameraPosition(camPos), 500)
+                }
                 PaftaTakipMotoru.konumGuncelle(
                     yeniKonum = LatLng(loc.latitude, loc.longitude),
                     aracYonDerece = if (loc.hasBearing()) loc.bearing else null,
@@ -917,12 +941,31 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                         durumMesaji = "Araç ve pafta ortalandı"
                     } else {
                         konumaGit()
-                        durumMesaji = "Araç konumu ortalandı"
+                        surusModu = !surusModu
+                        if (surusModu) {
+                            val camPos = org.maplibre.android.camera.CameraPosition.Builder()
+                                .target(mevcutKonum)
+                                .zoom(17.5)
+                                .tilt(52.0)
+                                .bearing(aracBearing)
+                                .build()
+                            mapRef?.animateCamera(CameraUpdateFactory.newCameraPosition(camPos), 600)
+                            durumMesaji = "3D Sürüş Modu Aktif (ekrana dokunmadan takip)"
+                        } else {
+                            val camPos = org.maplibre.android.camera.CameraPosition.Builder()
+                                .target(mevcutKonum)
+                                .zoom(14.5)
+                                .tilt(0.0)
+                                .bearing(0.0)
+                                .build()
+                            mapRef?.animateCamera(CameraUpdateFactory.newCameraPosition(camPos), 600)
+                            durumMesaji = "Kuşbakışı harita modu"
+                        }
                     }
                 },
-                containerColor = Color(0xFF0F766E)
+                containerColor = if (surusModu) Color(0xFF16A34A) else Color(0xFF0F766E)
             ) {
-                Icon(Icons.Default.DirectionsCar, contentDescription = "Araç Ortala", tint = Color.White)
+                Icon(Icons.Default.DirectionsCar, contentDescription = "3D Sürüş Modu", tint = Color.White)
             }
             FloatingActionButton(
                 onClick = { konumaGit() },
