@@ -447,7 +447,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         val fused = LocationServices.getFusedLocationProviderClient(context)
         val req = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1000L)
             .setMinUpdateIntervalMillis(500L)
-            .setMinUpdateDistanceMeters(1f)
+            .setMinUpdateDistanceMeters(5f)
             .build()
         val cb = object : LocationCallback() {
             override fun onLocationResult(result: LocationResult) {
@@ -465,7 +465,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                     }
                     st.getSourceAs<GeoJsonSource>("konum-src")?.setGeoJson(konumGeo)
                 }
-                if (guncelSurusModu) {
+                if (guncelSurusModu && loc.hasSpeed() && loc.speed >= 2.0f) {
                     val camPos = org.maplibre.android.camera.CameraPosition.Builder()
                         .target(yeni)
                         .zoom(17.5)
@@ -504,7 +504,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 if (loc.hasBearing() && loc.hasSpeed() && loc.speed >= 2.0f) {
                     aracBearing = loc.bearing.toDouble()
                 }
-                if (surusModu) {
+                if (surusModu && loc.hasSpeed() && loc.speed >= 2.0f) {
                     val camPos = org.maplibre.android.camera.CameraPosition.Builder()
                         .target(mevcutKonum)
                         .zoom(17.5)
@@ -1062,7 +1062,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                     } else {
                         konumaGit()
                         surusModu = !surusModu
-                        if (surusModu) {
+                        if (surusModu && loc.hasSpeed() && loc.speed >= 2.0f) {
                             val camPos = org.maplibre.android.camera.CameraPosition.Builder()
                                 .target(mevcutKonum)
                                 .zoom(17.5)
