@@ -38,6 +38,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.LocationServices
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
 import com.google.android.gms.location.Priority
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationRequest
@@ -376,7 +377,8 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
     }
 
     // Canlı GPS takibi: her 1 saniyede bir araç konumunu, yönünü (bearing) ve 3D kamerayı günceller
-    DisposableEffect(Unit) {
+    val guncelSurusModu by rememberUpdatedState(surusModu)
+    DisposableEffect(surusModu) {
         val fused = LocationServices.getFusedLocationProviderClient(context)
         val req = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1000L)
             .setMinUpdateIntervalMillis(500L)
@@ -392,7 +394,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 }
                 val konumGeo = """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[${yeni.longitude},${yeni.latitude}]},"properties":{"bearing":$aracBearing}}]}"""
                 styleRef?.getSourceAs<GeoJsonSource>("konum-src")?.setGeoJson(konumGeo)
-                if (surusModu) {
+                if (guncelSurusModu) {
                     val camPos = org.maplibre.android.camera.CameraPosition.Builder()
                         .target(yeni)
                         .zoom(17.5)
