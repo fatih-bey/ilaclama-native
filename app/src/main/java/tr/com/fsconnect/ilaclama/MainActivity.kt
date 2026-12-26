@@ -176,9 +176,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
     val f = java.io.File(java.lang.System.getProperty("java.io.tmpdir"), "uydu_stil.json")
     f.writeText(styleJson)
     return android.net.Uri.fromFile(f).toString()
-} else {
-        "https://tiles.openfreemap.org/styles/liberty"
-    }
+}
     var mevcutKonum by remember { mutableStateOf(LatLng(37.5847, 36.9371)) }
     var aracBearing by remember { mutableStateOf(0.0) }
     var surusModu by remember { mutableStateOf(false) }
