@@ -549,7 +549,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 if (loc.hasBearing() && loc.hasSpeed() && loc.speed >= 2.0f) {
                     aracBearing = loc.bearing.toDouble()
                 }
-                if (surusModu && loc.hasSpeed() && loc.speed >= 2.0f) {
+                if (surusModu) {
                     val camPos = org.maplibre.android.camera.CameraPosition.Builder()
                         .target(mevcutKonum)
                         .zoom(17.5)
@@ -1107,7 +1107,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                     } else {
                         konumaGit()
                         surusModu = !surusModu
-                        if (surusModu && loc.hasSpeed() && loc.speed >= 2.0f) {
+                        if (surusModu) {
                             val camPos = org.maplibre.android.camera.CameraPosition.Builder()
                                 .target(mevcutKonum)
                                 .zoom(17.5)
