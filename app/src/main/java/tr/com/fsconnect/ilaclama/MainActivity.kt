@@ -282,7 +282,6 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         // Mevcut GPS Konum İşareti (Ben neredeyim?)
         style.addSource(GeoJsonSource("konum-src", """{"type":"FeatureCollection","features":[]}"""))
         
-        )
         style.addLayer(
             SymbolLayer("konum-ok", "konum-src").withProperties(
                 iconImage("arac-ok-img"),
@@ -368,7 +367,6 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             if (style.getLayer("konum-circle") != null) {
                 style.removeLayer("konum-circle")
                 
-                )
             }
             if (style.getLayer("konum-ok") != null) {
                 style.removeLayer("konum-ok")
