@@ -798,6 +798,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                         map.setStyle(
                             Style.Builder().fromUri(haritaStilUri(geceModu))
                         ) { style ->
+                            style.mahalleSinirlariniEkle()
                             katmanlariKur(style)
                             map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(37.5847, 36.9371), 13.0))
                         }
