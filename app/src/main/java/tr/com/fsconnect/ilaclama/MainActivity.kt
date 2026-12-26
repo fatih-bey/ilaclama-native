@@ -62,25 +62,64 @@ import org.maplibre.android.style.expressions.Expression
 import java.net.URI
 
 private fun aracOkBitmap(): android.graphics.Bitmap {
-    val sz = 128
+    val sz = 160
     val bmp = android.graphics.Bitmap.createBitmap(sz, sz, android.graphics.Bitmap.Config.ARGB_8888)
     val c = android.graphics.Canvas(bmp)
-    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-    // Dis beyaz cerceve
-    p.color = android.graphics.Color.WHITE
-    c.drawCircle(sz / 2f, sz / 2f, 44f, p)
-    // Ic mavi daire
-    p.color = android.graphics.Color.parseColor("#2563EB")
-    c.drawCircle(sz / 2f, sz / 2f, 36f, p)
-    // Sari yon oku (yukari bakan ucgen)
-    val path = android.graphics.Path()
-    path.moveTo(sz / 2f, 18f)
-    path.lineTo(sz / 2f + 22f, 58f)
-    path.lineTo(sz / 2f, 48f)
-    path.lineTo(sz / 2f - 22f, 58f)
-    path.close()
-    p.color = android.graphics.Color.parseColor("#FACC15")
-    c.drawPath(path, p)
+    val cx = sz / 2f
+
+    // Alt golge
+    val shadowPath = android.graphics.Path().apply {
+        moveTo(cx, 16f)
+        lineTo(sz - 28f, sz - 24f)
+        lineTo(cx, sz - 52f)
+        lineTo(28f, sz - 24f)
+        close()
+    }
+    val shadowPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.argb(120, 0, 0, 0)
+        style = android.graphics.Paint.Style.FILL
+    }
+    c.save()
+    c.translate(0f, 6f)
+    c.drawPath(shadowPath, shadowPaint)
+    c.restore()
+
+    // Ana ok govdesi (canli mavi)
+    val arrowPath = android.graphics.Path().apply {
+        moveTo(cx, 14f)
+        lineTo(sz - 30f, sz - 28f)
+        lineTo(cx, sz - 56f)
+        lineTo(30f, sz - 28f)
+        close()
+    }
+    val fillPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.parseColor("#0EA5E9")
+        style = android.graphics.Paint.Style.FILL
+    }
+    c.drawPath(arrowPath, fillPaint)
+
+    // Sol yari parlak vurgu (3D gorunum)
+    val leftHighlight = android.graphics.Path().apply {
+        moveTo(cx, 14f)
+        lineTo(cx, sz - 56f)
+        lineTo(30f, sz - 28f)
+        close()
+    }
+    val leftPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.parseColor("#38BDF8")
+        style = android.graphics.Paint.Style.FILL
+    }
+    c.drawPath(leftHighlight, leftPaint)
+
+    // Kalin beyaz dis cerceve
+    val borderPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.WHITE
+        style = android.graphics.Paint.Style.STROKE
+        strokeWidth = 7f
+        strokeJoin = android.graphics.Paint.Join.ROUND
+    }
+    c.drawPath(arrowPath, borderPaint)
+
     return bmp
 }
 
@@ -136,9 +175,48 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
     var seciliSes by remember { mutableStateOf(voiceEngine.aktifSes) }
     var geceModu by remember { mutableStateOf(true) }
 
-    fun haritaStilUri(gece: Boolean): String = if (gece) {
-        "https://tiles.openfreemap.org/styles/dark"
-    } else {
+    private fun haritaStilUri(geceModu: Boolean): String {
+    val styleJson = """{
+      "version": 8,
+      "sources": {
+        "esri-uydu": {
+          "type": "raster",
+          "tiles": [
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+          ],
+          "tileSize": 256,
+          "maxzoom": 19
+        },
+        "esri-etiket": {
+          "type": "raster",
+          "tiles": [
+            "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+          ],
+          "tileSize": 256,
+          "maxzoom": 19
+        }
+      },
+      "layers": [
+        {
+          "id": "uydu-layer",
+          "type": "raster",
+          "source": "esri-uydu",
+          "minzoom": 0,
+          "maxzoom": 22
+        },
+        {
+          "id": "etiket-layer",
+          "type": "raster",
+          "source": "esri-etiket",
+          "minzoom": 0,
+          "maxzoom": 22
+        }
+      ]
+    }""".trimIndent()
+    val f = java.io.File(java.lang.System.getProperty("java.io.tmpdir"), "uydu_stil.json")
+    f.writeText(styleJson)
+    return android.net.Uri.fromFile(f).toString()
+} else {
         "https://tiles.openfreemap.org/styles/liberty"
     }
     var mevcutKonum by remember { mutableStateOf(LatLng(37.5847, 36.9371)) }
@@ -267,7 +345,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         style.addLayer(
             SymbolLayer("konum-ok", "konum-src").withProperties(
                 iconImage("arac-ok-img"),
-                iconSize(0.55f),
+                iconSize(0.75f),
                 iconAllowOverlap(true),
                 iconIgnorePlacement(true),
                 iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
@@ -363,7 +441,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 style.addLayer(
                     SymbolLayer("konum-ok", "konum-src").withProperties(
                 iconImage("arac-ok-img"),
-                iconSize(0.55f),
+                iconSize(0.75f),
                 iconAllowOverlap(true),
                 iconIgnorePlacement(true),
                 iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
