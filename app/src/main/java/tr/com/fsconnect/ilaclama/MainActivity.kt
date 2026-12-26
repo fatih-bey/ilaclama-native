@@ -233,10 +233,11 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         style.addSource(GeoJsonSource("konum-src", """{"type":"FeatureCollection","features":[]}"""))
         style.addLayer(
             CircleLayer("konum-circle", "konum-src").withProperties(
-                circleRadius(18f),
+                circleRadius(16f),
                 circleColor("#2563EB"),
                 circleStrokeWidth(4f),
-                circleStrokeColor("#FFFFFF")
+                circleStrokeColor("#FFFFFF"),
+                circlePitchAlignment("viewport")
             )
         )
         style.addLayer(
@@ -317,6 +318,33 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         // Mavi GPS konum noktasını güncelle
         val konumGeo = """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[${mevcutKonum.longitude},${mevcutKonum.latitude}]},"properties":{"bearing":$aracBearing}}]}"""
         style.getSourceAs<GeoJsonSource>("konum-src")?.setGeoJson(konumGeo)
+        try {
+            if (style.getLayer("konum-circle") != null) {
+                style.removeLayer("konum-circle")
+                style.addLayer(
+                    CircleLayer("konum-circle", "konum-src").withProperties(
+                        circleRadius(16f),
+                        circleColor("#2563EB"),
+                        circleStrokeWidth(4f),
+                        circleStrokeColor("#FFFFFF"),
+                        circlePitchAlignment("viewport")
+                    )
+                )
+            }
+            if (style.getLayer("konum-ok") != null) {
+                style.removeLayer("konum-ok")
+                style.addLayer(
+                    SymbolLayer("konum-ok", "konum-src").withProperties(
+                        textField("▲"),
+                        textSize(24f),
+                        textColor("#FFFFFF"),
+                        textAllowOverlap(true),
+                        textIgnorePlacement(true),
+                        textRotate(org.maplibre.android.style.expressions.Expression.get("bearing"))
+                    )
+                )
+            }
+        } catch (_: Exception) {}
 
         // Pafta numaralarını (1, 2, 3, 4) ve en yakın başlangıç noktasını hesapla
         val labelFeatures = mutableListOf<String>()
@@ -393,7 +421,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                     aracBearing = loc.bearing.toDouble()
                 }
                 val konumGeo = """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[${yeni.longitude},${yeni.latitude}]},"properties":{"bearing":$aracBearing}}]}"""
-                val kSrc = styleRef?.getSourceAs<GeoJsonSource>("konum-src")
+                val kSrc = (styleRef ?: mapRef?.style)?.getSourceAs<GeoJsonSource>("konum-src")
                 if (kSrc != null) { kSrc.setGeoJson(konumGeo) }
                 if (guncelSurusModu) {
                     val camPos = org.maplibre.android.camera.CameraPosition.Builder()
