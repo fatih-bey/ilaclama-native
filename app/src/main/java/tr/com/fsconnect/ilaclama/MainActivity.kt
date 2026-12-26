@@ -62,40 +62,88 @@ import org.maplibre.android.style.expressions.Expression
 import java.net.URI
 
 private fun aracOkBitmap(): android.graphics.Bitmap {
-    val sz = 160
+    val sz = 192
     val bmp = android.graphics.Bitmap.createBitmap(sz, sz, android.graphics.Bitmap.Config.ARGB_8888)
     val c = android.graphics.Canvas(bmp)
     val cx = sz / 2f
 
-    val shadowPath = android.graphics.Path().apply {
-        moveTo(cx, 16f); lineTo(sz - 28f, sz - 24f); lineTo(cx, sz - 52f); lineTo(28f, sz - 24f); close()
-    }
+    // Alt golge
     val shadowPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.argb(120, 0, 0, 0); style = android.graphics.Paint.Style.FILL
+        color = android.graphics.Color.argb(120, 0, 0, 0)
+        style = android.graphics.Paint.Style.FILL
     }
-    c.save(); c.translate(0f, 6f); c.drawPath(shadowPath, shadowPaint); c.restore()
+    c.drawRoundRect(cx - 40f, 18f, cx + 44f, sz - 12f, 22f, 22f, shadowPaint)
 
-    val arrowPath = android.graphics.Path().apply {
-        moveTo(cx, 14f); lineTo(sz - 30f, sz - 28f); lineTo(cx, sz - 56f); lineTo(30f, sz - 28f); close()
+    // Tekerlekler (siyah)
+    val tirePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.parseColor("#0F172A")
+        style = android.graphics.Paint.Style.FILL
     }
-    val fillPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.parseColor("#0EA5E9"); style = android.graphics.Paint.Style.FILL
-    }
-    c.drawPath(arrowPath, fillPaint)
+    c.drawRoundRect(cx - 46f, 44f, cx - 32f, 76f, 6f, 6f, tirePaint)
+    c.drawRoundRect(cx + 32f, 44f, cx + 46f, 76f, 6f, 6f, tirePaint)
+    c.drawRoundRect(cx - 46f, 122f, cx - 32f, 154f, 6f, 6f, tirePaint)
+    c.drawRoundRect(cx + 32f, 122f, cx + 46f, 154f, 6f, 6f, tirePaint)
 
-    val leftHighlight = android.graphics.Path().apply {
-        moveTo(cx, 14f); lineTo(cx, sz - 56f); lineTo(30f, sz - 28f); close()
-    }
-    val leftPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.parseColor("#38BDF8"); style = android.graphics.Paint.Style.FILL
-    }
-    c.drawPath(leftHighlight, leftPaint)
+    // Yan aynalar
+    c.drawRoundRect(cx - 50f, 70f, cx - 36f, 80f, 4f, 4f, tirePaint)
+    c.drawRoundRect(cx + 36f, 70f, cx + 50f, 80f, 4f, 4f, tirePaint)
 
+    // Ana pikap govdesi (parlak beyaz)
+    val bodyPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.WHITE
+        style = android.graphics.Paint.Style.FILL
+    }
+    val bodyRect = android.graphics.RectF(cx - 38f, 16f, cx + 38f, sz - 18f)
+    c.drawRoundRect(bodyRect, 18f, 18f, bodyPaint)
+
+    // Dis mavi cerceve
     val borderPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.WHITE; style = android.graphics.Paint.Style.STROKE
-        strokeWidth = 7f; strokeJoin = android.graphics.Paint.Join.ROUND
+        color = android.graphics.Color.parseColor("#0EA5E9")
+        style = android.graphics.Paint.Style.STROKE
+        strokeWidth = 5f
     }
-    c.drawPath(arrowPath, borderPaint)
+    c.drawRoundRect(bodyRect, 18f, 18f, borderPaint)
+
+    // Arka kasa (koyu gri)
+    val bedPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.parseColor("#334155")
+        style = android.graphics.Paint.Style.FILL
+    }
+    c.drawRoundRect(cx - 30f, 118f, cx + 30f, sz - 26f, 8f, 8f, bedPaint)
+
+    // On cam
+    val glassPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.parseColor("#0F172A")
+        style = android.graphics.Paint.Style.FILL
+    }
+    val frontGlass = android.graphics.Path().apply {
+        moveTo(cx - 30f, 66f); lineTo(cx + 30f, 66f)
+        lineTo(cx + 25f, 86f); lineTo(cx - 25f, 86f); close()
+    }
+    c.drawPath(frontGlass, glassPaint)
+
+    // Kabin tavani
+    val roofPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.parseColor("#E2E8F0")
+        style = android.graphics.Paint.Style.FILL
+    }
+    c.drawRoundRect(cx - 24f, 86f, cx + 24f, 110f, 6f, 6f, roofPaint)
+
+    // On farlar (sari) ve arka stoplar (kirmizi)
+    val lightPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.parseColor("#FDE047")
+        style = android.graphics.Paint.Style.FILL
+    }
+    c.drawRoundRect(cx - 32f, 18f, cx - 16f, 26f, 3f, 3f, lightPaint)
+    c.drawRoundRect(cx + 16f, 18f, cx + 32f, 26f, 3f, 3f, lightPaint)
+
+    val stopPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.parseColor("#EF4444")
+        style = android.graphics.Paint.Style.FILL
+    }
+    c.drawRoundRect(cx - 32f, sz - 24f, cx - 18f, sz - 18f, 2f, 2f, stopPaint)
+    c.drawRoundRect(cx + 18f, sz - 24f, cx + 32f, sz - 18f, 2f, 2f, stopPaint)
+
     return bmp
 }
 
@@ -152,31 +200,26 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
     var geceModu by remember { mutableStateOf(true) }
 
     fun haritaStilUri(geceModu: Boolean): String {
-    if (!geceModu) {
-        return "https://tiles.openfreemap.org/styles/liberty"
+    val tileUrl = if (geceModu) {
+        "https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}"
+    } else {
+        "https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}"
     }
     val styleJson = """{
       "version": 8,
       "sources": {
-        "esri-uydu": {
+        "g-tiles": {
           "type": "raster",
-          "tiles": ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+          "tiles": ["$tileUrl"],
           "tileSize": 256,
-          "maxzoom": 17
-        },
-        "esri-etiket": {
-          "type": "raster",
-          "tiles": ["https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"],
-          "tileSize": 256,
-          "maxzoom": 17
+          "maxzoom": 20
         }
       },
       "layers": [
-        {"id": "uydu-layer", "type": "raster", "source": "esri-uydu"},
-        {"id": "etiket-layer", "type": "raster", "source": "esri-etiket"}
+        {"id": "g-layer", "type": "raster", "source": "g-tiles"}
       ]
     }""".trimIndent()
-    val f = java.io.File(java.lang.System.getProperty("java.io.tmpdir"), "uydu_stil.json")
+    val f = java.io.File(java.lang.System.getProperty("java.io.tmpdir"), if (geceModu) "google_uydu.json" else "google_normal.json")
     f.writeText(styleJson)
     return android.net.Uri.fromFile(f).toString()
 }
@@ -306,7 +349,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         style.addLayer(
             SymbolLayer("konum-ok", "konum-src").withProperties(
                 iconImage("arac-ok-img"),
-                iconSize(0.75f),
+                iconSize(1.15f),
                 iconAllowOverlap(true),
                 iconIgnorePlacement(true),
                 iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
@@ -402,7 +445,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 style.addLayer(
                     SymbolLayer("konum-ok", "konum-src").withProperties(
                 iconImage("arac-ok-img"),
-                iconSize(0.75f),
+                iconSize(1.15f),
                 iconAllowOverlap(true),
                 iconIgnorePlacement(true),
                 iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
@@ -505,7 +548,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 }
                 PaftaTakipMotoru.konumGuncelle(
                     yeniKonum = yeni,
-                    aracYonDerece = if (loc.hasBearing() && loc.hasSpeed() && loc.speed >= 1.2f) loc.bearing else null,
+                    aracYonDerece = if (loc.hasBearing() && loc.hasSpeed() && loc.speed >= 2.0f) loc.bearing else null,
                     konus = { msg -> scope.launch { voiceEngine.konus(msg) } },
                     durumGuncelle = { msg -> durumMesaji = msg }
                 )
@@ -530,7 +573,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         fused.lastLocation.addOnSuccessListener { loc ->
             if (loc != null) {
                 mevcutKonum = LatLng(loc.latitude, loc.longitude)
-                if (loc.hasBearing() && loc.hasSpeed() && loc.speed >= 1.2f) {
+                if (loc.hasBearing() && loc.hasSpeed() && loc.speed >= 2.0f) {
                     aracBearing = loc.bearing.toDouble()
                 }
                 if (surusModu) {
@@ -544,7 +587,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 }
                 PaftaTakipMotoru.konumGuncelle(
                     yeniKonum = LatLng(loc.latitude, loc.longitude),
-                    aracYonDerece = if (loc.hasBearing() && loc.hasSpeed() && loc.speed >= 1.2f) loc.bearing else null,
+                    aracYonDerece = if (loc.hasBearing() && loc.hasSpeed() && loc.speed >= 2.0f) loc.bearing else null,
                     konus = { msg -> scope.launch { voiceEngine.konus(msg) } },
                     durumGuncelle = { msg -> durumMesaji = msg }
                 )
