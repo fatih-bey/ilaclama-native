@@ -68,82 +68,38 @@ private fun aracOkBitmap(): android.graphics.Bitmap {
     val cx = sz / 2f
 
     // Alt golge
+    val shadowPath = android.graphics.Path().apply {
+        moveTo(cx, 16f); lineTo(sz - 28f, sz - 24f); lineTo(cx, sz - 56f); lineTo(28f, sz - 24f); close()
+    }
     val shadowPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.argb(120, 0, 0, 0)
-        style = android.graphics.Paint.Style.FILL
+        color = android.graphics.Color.argb(135, 0, 0, 0); style = android.graphics.Paint.Style.FILL
     }
-    c.drawRoundRect(cx - 40f, 18f, cx + 44f, sz - 12f, 22f, 22f, shadowPaint)
+    c.save(); c.translate(0f, 8f); c.drawPath(shadowPath, shadowPaint); c.restore()
 
-    // Tekerlekler (siyah)
-    val tirePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.parseColor("#0F172A")
-        style = android.graphics.Paint.Style.FILL
+    // Ana ok govdesi (canli mavi)
+    val arrowPath = android.graphics.Path().apply {
+        moveTo(cx, 14f); lineTo(sz - 30f, sz - 28f); lineTo(cx, sz - 60f); lineTo(30f, sz - 28f); close()
     }
-    c.drawRoundRect(cx - 46f, 44f, cx - 32f, 76f, 6f, 6f, tirePaint)
-    c.drawRoundRect(cx + 32f, 44f, cx + 46f, 76f, 6f, 6f, tirePaint)
-    c.drawRoundRect(cx - 46f, 122f, cx - 32f, 154f, 6f, 6f, tirePaint)
-    c.drawRoundRect(cx + 32f, 122f, cx + 46f, 154f, 6f, 6f, tirePaint)
-
-    // Yan aynalar
-    c.drawRoundRect(cx - 50f, 70f, cx - 36f, 80f, 4f, 4f, tirePaint)
-    c.drawRoundRect(cx + 36f, 70f, cx + 50f, 80f, 4f, 4f, tirePaint)
-
-    // Ana pikap govdesi (parlak beyaz)
-    val bodyPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.WHITE
-        style = android.graphics.Paint.Style.FILL
+    val fillPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.parseColor("#0284C7"); style = android.graphics.Paint.Style.FILL
     }
-    val bodyRect = android.graphics.RectF(cx - 38f, 16f, cx + 38f, sz - 18f)
-    c.drawRoundRect(bodyRect, 18f, 18f, bodyPaint)
+    c.drawPath(arrowPath, fillPaint)
 
-    // Dis mavi cerceve
+    // Sol yari parlak vurgu (3D efekt)
+    val leftHighlight = android.graphics.Path().apply {
+        moveTo(cx, 14f); lineTo(cx, sz - 60f); lineTo(30f, sz - 28f); close()
+    }
+    val leftPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.parseColor("#38BDF8"); style = android.graphics.Paint.Style.FILL
+    }
+    c.drawPath(leftHighlight, leftPaint)
+
+    // Kalin beyaz dis cerceve
     val borderPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.parseColor("#0EA5E9")
-        style = android.graphics.Paint.Style.STROKE
-        strokeWidth = 5f
+        color = android.graphics.Color.WHITE; style = android.graphics.Paint.Style.STROKE
+        strokeWidth = 9f; strokeJoin = android.graphics.Paint.Join.ROUND
     }
-    c.drawRoundRect(bodyRect, 18f, 18f, borderPaint)
-
-    // Arka kasa (koyu gri)
-    val bedPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.parseColor("#334155")
-        style = android.graphics.Paint.Style.FILL
-    }
-    c.drawRoundRect(cx - 30f, 118f, cx + 30f, sz - 26f, 8f, 8f, bedPaint)
-
-    // On cam
-    val glassPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.parseColor("#0F172A")
-        style = android.graphics.Paint.Style.FILL
-    }
-    val frontGlass = android.graphics.Path().apply {
-        moveTo(cx - 30f, 66f); lineTo(cx + 30f, 66f)
-        lineTo(cx + 25f, 86f); lineTo(cx - 25f, 86f); close()
-    }
-    c.drawPath(frontGlass, glassPaint)
-
-    // Kabin tavani
-    val roofPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.parseColor("#E2E8F0")
-        style = android.graphics.Paint.Style.FILL
-    }
-    c.drawRoundRect(cx - 24f, 86f, cx + 24f, 110f, 6f, 6f, roofPaint)
-
-    // On farlar (sari) ve arka stoplar (kirmizi)
-    val lightPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.parseColor("#FDE047")
-        style = android.graphics.Paint.Style.FILL
-    }
-    c.drawRoundRect(cx - 32f, 18f, cx - 16f, 26f, 3f, 3f, lightPaint)
-    c.drawRoundRect(cx + 16f, 18f, cx + 32f, 26f, 3f, 3f, lightPaint)
-
-    val stopPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.parseColor("#EF4444")
-        style = android.graphics.Paint.Style.FILL
-    }
-    c.drawRoundRect(cx - 32f, sz - 24f, cx - 18f, sz - 18f, 2f, 2f, stopPaint)
-    c.drawRoundRect(cx + 18f, sz - 24f, cx + 32f, sz - 18f, 2f, 2f, stopPaint)
-
+    c.drawPath(arrowPath, borderPaint)
     return bmp
 }
 
@@ -928,23 +884,19 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 Text("Mahalle", fontSize = 12.sp, maxLines = 1)
             }
             Spacer(Modifier.width(2.dp))
-            IconButton(
+            Button(
                 onClick = {
                     geceModu = !geceModu
                     mapRef?.setStyle(Style.Builder().fromUri(haritaStilUri(geceModu))) { style ->
                         katmanlariKur(style)
                         katmanlariGuncelle()
                     }
-                    durumMesaji = if (geceModu) "Gece haritası (SYNC 4)" else "Gündüz haritası (OSM)"
+                    durumMesaji = if (geceModu) "Uydu görünümü (Google)" else "Normal harita (Google)"
                 },
-                modifier = Modifier.size(38.dp)
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                modifier = Modifier.height(34.dp)
             ) {
-                Icon(
-                    imageVector = if (geceModu) Icons.Default.LightMode else Icons.Default.DarkMode,
-                    contentDescription = "Harita Teması",
-                    tint = if (geceModu) Color(0xFFFACC15) else Color(0xFF93C5FD),
-                    modifier = Modifier.size(22.dp)
-                )
+                Text(if (geceModu) "Normal" else "Uydu", fontSize = 12.sp, maxLines = 1)
             }
             }
         }
