@@ -55,6 +55,7 @@ import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory.*
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.expressions.Expression
@@ -265,8 +266,13 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         )
         style.addLayer(
             SymbolLayer("konum-ok", "konum-src").withProperties(
-                textField("▲"),
-                textSize(24f),
+                iconImage("arac-ok-img"),
+                iconSize(0.55f),
+                iconAllowOverlap(true),
+                iconIgnorePlacement(true),
+                iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
+                iconRotate(Expression.get("bearing"))
+            ),
                 textColor("#FFFFFF"),
                 textAllowOverlap(true),
                 textIgnorePlacement(true),
@@ -361,8 +367,13 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 style.removeLayer("konum-ok")
                 style.addLayer(
                     SymbolLayer("konum-ok", "konum-src").withProperties(
-                        textField("▲"),
-                        textSize(24f),
+                iconImage("arac-ok-img"),
+                iconSize(0.55f),
+                iconAllowOverlap(true),
+                iconIgnorePlacement(true),
+                iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
+                iconRotate(Expression.get("bearing"))
+            ),
                         textColor("#FFFFFF"),
                         textAllowOverlap(true),
                         textIgnorePlacement(true),
