@@ -37,6 +37,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.LocationServices
+import androidx.compose.runtime.DisposableEffect
+import com.google.android.gms.location.Priority
+import com.google.android.gms.location.LocationResult
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationCallback
+import android.os.Looper
 import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -367,6 +373,49 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 Manifest.permission.RECORD_AUDIO
             )
         )
+    }
+
+    // Canlı GPS takibi: her 1 saniyede bir araç konumunu, yönünü (bearing) ve 3D kamerayı günceller
+    DisposableEffect(Unit) {
+        val fused = LocationServices.getFusedLocationProviderClient(context)
+        val req = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1000L)
+            .setMinUpdateIntervalMillis(500L)
+            .setMinUpdateDistanceMeters(1f)
+            .build()
+        val cb = object : LocationCallback() {
+            override fun onLocationResult(result: LocationResult) {
+                val loc = result.lastLocation ?: return
+                val yeni = LatLng(loc.latitude, loc.longitude)
+                mevcutKonum = yeni
+                if (loc.hasBearing() && loc.speed > 0.5f) {
+                    aracBearing = loc.bearing.toDouble()
+                }
+                val konumGeo = """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[${yeni.longitude},${yeni.latitude}]},"properties":{"bearing":$aracBearing}}]}"""
+                styleRef?.getSourceAs<GeoJsonSource>("konum-src")?.setGeoJson(konumGeo)
+                if (surusModu) {
+                    val camPos = org.maplibre.android.camera.CameraPosition.Builder()
+                        .target(yeni)
+                        .zoom(17.5)
+                        .tilt(52.0)
+                        .bearing(aracBearing)
+                        .build()
+                    mapRef?.animateCamera(CameraUpdateFactory.newCameraPosition(camPos), 450)
+                }
+                PaftaTakipMotoru.konumGuncelle(
+                    yeniKonum = yeni,
+                    aracYonDerece = if (loc.hasBearing()) loc.bearing else null,
+                    konus = { msg -> scope.launch { voiceEngine.konus(msg) } },
+                    durumGuncelle = { msg -> durumMesaji = msg }
+                )
+            }
+        }
+        val ok = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (ok) {
+            fused.requestLocationUpdates(req, cb, Looper.getMainLooper())
+        }
+        onDispose {
+            fused.removeLocationUpdates(cb)
+        }
     }
 
     fun konumaGit() {
