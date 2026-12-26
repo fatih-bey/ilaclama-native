@@ -67,34 +67,22 @@ private fun aracOkBitmap(): android.graphics.Bitmap {
     val c = android.graphics.Canvas(bmp)
     val cx = sz / 2f
 
-    // Alt golge
-    val shadowPath = android.graphics.Path().apply {
-        moveTo(cx, 16f); lineTo(sz - 28f, sz - 24f); lineTo(cx, sz - 56f); lineTo(28f, sz - 24f); close()
-    }
-    val shadowPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.argb(135, 0, 0, 0); style = android.graphics.Paint.Style.FILL
-    }
-    c.save(); c.translate(0f, 8f); c.drawPath(shadowPath, shadowPaint); c.restore()
-
-    // Ana ok govdesi (canli mavi)
     val arrowPath = android.graphics.Path().apply {
-        moveTo(cx, 14f); lineTo(sz - 30f, sz - 28f); lineTo(cx, sz - 60f); lineTo(30f, sz - 28f); close()
+        moveTo(cx, 12f); lineTo(sz - 26f, sz - 26f); lineTo(cx, sz - 62f); lineTo(26f, sz - 26f); close()
     }
     val fillPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         color = android.graphics.Color.parseColor("#0284C7"); style = android.graphics.Paint.Style.FILL
     }
     c.drawPath(arrowPath, fillPaint)
 
-    // Sol yari parlak vurgu (3D efekt)
     val leftHighlight = android.graphics.Path().apply {
-        moveTo(cx, 14f); lineTo(cx, sz - 60f); lineTo(30f, sz - 28f); close()
+        moveTo(cx, 12f); lineTo(cx, sz - 62f); lineTo(26f, sz - 26f); close()
     }
     val leftPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         color = android.graphics.Color.parseColor("#38BDF8"); style = android.graphics.Paint.Style.FILL
     }
     c.drawPath(leftHighlight, leftPaint)
 
-    // Kalin beyaz dis cerceve
     val borderPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         color = android.graphics.Color.WHITE; style = android.graphics.Paint.Style.STROKE
         strokeWidth = 9f; strokeJoin = android.graphics.Paint.Join.ROUND
@@ -293,14 +281,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         }
         // Mevcut GPS Konum İşareti (Ben neredeyim?)
         style.addSource(GeoJsonSource("konum-src", """{"type":"FeatureCollection","features":[]}"""))
-        style.addLayer(
-            CircleLayer("konum-circle", "konum-src").withProperties(
-                circleRadius(16f),
-                circleColor("#2563EB"),
-                circleStrokeWidth(4f),
-                circleStrokeColor("#FFFFFF"),
-                circlePitchAlignment("viewport")
-            )
+        
         )
         style.addLayer(
             SymbolLayer("konum-ok", "konum-src").withProperties(
@@ -386,14 +367,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         try {
             if (style.getLayer("konum-circle") != null) {
                 style.removeLayer("konum-circle")
-                style.addLayer(
-                    CircleLayer("konum-circle", "konum-src").withProperties(
-                        circleRadius(16f),
-                        circleColor("#2563EB"),
-                        circleStrokeWidth(4f),
-                        circleStrokeColor("#FFFFFF"),
-                        circlePitchAlignment("viewport")
-                    )
+                
                 )
             }
             if (style.getLayer("konum-ok") != null) {
