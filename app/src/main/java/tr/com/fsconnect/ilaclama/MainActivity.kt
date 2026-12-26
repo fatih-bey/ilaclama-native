@@ -272,11 +272,6 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 iconIgnorePlacement(true),
                 iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
                 iconRotate(Expression.get("bearing"))
-            ),
-                textColor("#FFFFFF"),
-                textAllowOverlap(true),
-                textIgnorePlacement(true),
-                textRotate(org.maplibre.android.style.expressions.Expression.get("bearing"))
             )
         )
         // Pafta Numaraları (1, 2, 3, 4)
@@ -373,12 +368,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 iconIgnorePlacement(true),
                 iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
                 iconRotate(Expression.get("bearing"))
-            ),
-                        textColor("#FFFFFF"),
-                        textAllowOverlap(true),
-                        textIgnorePlacement(true),
-                        textRotate(org.maplibre.android.style.expressions.Expression.get("bearing"))
-                    )
+            )
                 )
             }
         } catch (_: Exception) {}
