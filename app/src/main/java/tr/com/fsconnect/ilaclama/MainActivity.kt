@@ -61,6 +61,30 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.expressions.Expression
 import java.net.URI
 
+private fun bayrakBitmap(): android.graphics.Bitmap {
+    val sz = 128
+    val bmp = android.graphics.Bitmap.createBitmap(sz, sz, android.graphics.Bitmap.Config.ARGB_8888)
+    val c = android.graphics.Canvas(bmp)
+    // Bayrak diregi
+    val polePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.WHITE; strokeWidth = 10f; strokeCap = android.graphics.Paint.Cap.ROUND
+    }
+    c.drawLine(36f, 20f, 36f, sz - 18f, polePaint)
+    // Kirmizi bayrak ucgeni
+    val flagPath = android.graphics.Path().apply {
+        moveTo(36f, 22f); lineTo(106f, 44f); lineTo(36f, 68f); close()
+    }
+    val flagPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.parseColor("#EF4444"); style = android.graphics.Paint.Style.FILL
+    }
+    c.drawPath(flagPath, flagPaint)
+    val borderPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.WHITE; style = android.graphics.Paint.Style.STROKE; strokeWidth = 4f
+    }
+    c.drawPath(flagPath, borderPaint)
+    return bmp
+}
+
 private fun aracOkBitmap(): android.graphics.Bitmap {
     val sz = 192
     val bmp = android.graphics.Bitmap.createBitmap(sz, sz, android.graphics.Bitmap.Config.ARGB_8888)
@@ -293,11 +317,22 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             )
         )
         // Pafta Numaraları (1, 2, 3, 4)
+        style.addImage("pafta-bayrak-img", bayrakBitmap())
+        style.addSource(GeoJsonSource("pafta-bayrak-src", """{"type":"FeatureCollection","features":[]}"""))
+        style.addLayer(
+            SymbolLayer("pafta-bayrak-layer", "pafta-bayrak-src").withProperties(
+                iconImage("pafta-bayrak-img"),
+                iconSize(0.75f),
+                iconAllowOverlap(true),
+                iconIgnorePlacement(true),
+                iconOffset(arrayOf(0f, -18f))
+            )
+        )
         style.addSource(GeoJsonSource("pafta-label-src", """{"type":"FeatureCollection","features":[]}"""))
         style.addLayer(
             SymbolLayer("pafta-label-layer", "pafta-label-src").withProperties(
                 textField(Expression.get("label")),
-                textSize(16f),
+                textSize(22f),
                 textColor("#FFFFFF"),
                 textHaloColor("#0F172A"),
                 textHaloWidth(2.0f),
@@ -345,6 +380,16 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
             st.getSourceAs<GeoJsonSource>("iz-src")?.setGeoJson(org.maplibre.geojson.LineString.fromLngLats(izPts))
         }
         val style = styleRef ?: return
+        style.getSourceAs<GeoJsonSource>("pafta-bayrak-src")?.setGeoJson(
+            if (paftalar.isEmpty()) """{"type":"FeatureCollection","features":[]}"""
+            else {
+                val feats = paftalar.mapIndexedNotNull { idx, poly ->
+                    val pt = poly.firstOrNull() ?: return@mapIndexedNotNull null
+                    """{"type":"Feature","properties":{"label":"${idx + 1}"},"geometry":{"type":"Point","coordinates":[${pt.longitude},${pt.latitude}]}}"""
+                }.joinToString(",")
+                """{"type":"FeatureCollection","features":[$feats]}"""
+            }
+        )
         val drawSrc = style.getSourceAs<GeoJsonSource>("draw-src")
         drawSrc?.setGeoJson(polygonGeoJson(cizimNoktalari.toList()))
 

@@ -34,7 +34,7 @@ object PaftaTakipMotoru {
         aktifIndex = 0
         takipAktif = paftaListesi.isNotEmpty()
         if (takipAktif) {
-            konus("Toplam ${paftaListesi.size} pafta oluşturuldu. ${paftaListesi[0].ad} ile başlayabilirsiniz.")
+            konus("Toplam ${paftaListesi.size} pafta oluşturuldu. ${paftaListesi[0].ad} başlangıç bayrağına yönelin.")
         }
     }
 
@@ -85,7 +85,7 @@ object PaftaTakipMotoru {
                 "hedefe doğru"
             }
             val yuvarlakMesafe = ((mesafe / 10).toInt() * 10).coerceAtLeast(10)
-            val msg = "${aktifPafta.ad}: ${yuvarlakMesafe} metre, $yonMetin devam edin."
+            val msg = "${aktifPafta.ad} başlangıç bayrağına ${yuvarlakMesafe} metre, $yonMetin devam edin."
             durumGuncelle(msg)
             konus(msg)
         }
