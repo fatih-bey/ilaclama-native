@@ -447,8 +447,13 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                     aracBearing = loc.bearing.toDouble()
                 }
                 val konumGeo = """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[${yeni.longitude},${yeni.latitude}]},"properties":{"bearing":$aracBearing}}]}"""
-                val kSrc = (styleRef ?: mapRef?.style)?.getSourceAs<GeoJsonSource>("konum-src")
-                if (kSrc != null) { kSrc.setGeoJson(konumGeo) }
+                val st = styleRef ?: mapRef?.style
+                if (st != null) {
+                    if (st.getImage("arac-ok-img") == null) {
+                        st.addImage("arac-ok-img", aracOkBitmap())
+                    }
+                    st.getSourceAs<GeoJsonSource>("konum-src")?.setGeoJson(konumGeo)
+                }
                 if (guncelSurusModu) {
                     val camPos = org.maplibre.android.camera.CameraPosition.Builder()
                         .target(yeni)
@@ -504,8 +509,9 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                     durumGuncelle = { msg -> durumMesaji = msg }
                 )
                 katmanlariGuncelle()
-                katmanlariGuncelle()
-                mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(mevcutKonum, 16.5))
+                if (!surusModu) {
+                    mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(mevcutKonum, 16.5))
+                }
                 durumMesaji = "Konum ortalandı (${String.format("%.4f", loc.latitude)}, ${String.format("%.4f", loc.longitude)})"
             } else {
                 mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(mevcutKonum, 13.5))
