@@ -152,6 +152,9 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
     var geceModu by remember { mutableStateOf(true) }
 
     fun haritaStilUri(geceModu: Boolean): String {
+    if (!geceModu) {
+        return "https://tiles.openfreemap.org/styles/liberty"
+    }
     val styleJson = """{
       "version": 8,
       "sources": {
@@ -159,18 +162,18 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
           "type": "raster",
           "tiles": ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
           "tileSize": 256,
-          "maxzoom": 19
+          "maxzoom": 17
         },
         "esri-etiket": {
           "type": "raster",
           "tiles": ["https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"],
           "tileSize": 256,
-          "maxzoom": 19
+          "maxzoom": 17
         }
       },
       "layers": [
-        {"id": "uydu-layer", "type": "raster", "source": "esri-uydu", "minzoom": 0, "maxzoom": 22},
-        {"id": "etiket-layer", "type": "raster", "source": "esri-etiket", "minzoom": 0, "maxzoom": 22}
+        {"id": "uydu-layer", "type": "raster", "source": "esri-uydu"},
+        {"id": "etiket-layer", "type": "raster", "source": "esri-etiket"}
       ]
     }""".trimIndent()
     val f = java.io.File(java.lang.System.getProperty("java.io.tmpdir"), "uydu_stil.json")
@@ -502,7 +505,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 }
                 PaftaTakipMotoru.konumGuncelle(
                     yeniKonum = yeni,
-                    aracYonDerece = if (loc.hasBearing()) loc.bearing else null,
+                    aracYonDerece = if (loc.hasBearing() && loc.hasSpeed() && loc.speed >= 1.2f) loc.bearing else null,
                     konus = { msg -> scope.launch { voiceEngine.konus(msg) } },
                     durumGuncelle = { msg -> durumMesaji = msg }
                 )
@@ -527,7 +530,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         fused.lastLocation.addOnSuccessListener { loc ->
             if (loc != null) {
                 mevcutKonum = LatLng(loc.latitude, loc.longitude)
-                if (loc.hasBearing()) {
+                if (loc.hasBearing() && loc.hasSpeed() && loc.speed >= 1.2f) {
                     aracBearing = loc.bearing.toDouble()
                 }
                 if (surusModu) {
@@ -541,7 +544,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 }
                 PaftaTakipMotoru.konumGuncelle(
                     yeniKonum = LatLng(loc.latitude, loc.longitude),
-                    aracYonDerece = if (loc.hasBearing()) loc.bearing else null,
+                    aracYonDerece = if (loc.hasBearing() && loc.hasSpeed() && loc.speed >= 1.2f) loc.bearing else null,
                     konus = { msg -> scope.launch { voiceEngine.konus(msg) } },
                     durumGuncelle = { msg -> durumMesaji = msg }
                 )
@@ -768,7 +771,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
         sr.startListening(intent)
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
