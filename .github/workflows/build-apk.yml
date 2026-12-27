@@ -25,8 +25,38 @@ jobs:
       - name: Release APK derle
         run: gradle assembleRelease --no-daemon
 
-      - name: APK yukle
+      - name: APK yukle (Artifact)
         uses: actions/upload-artifact@v4
         with:
           name: ilaclama-native-release-apk
           path: app/build/outputs/apk/release/*.apk
+
+      - name: Surum bilgisini oku ve VPS'e yukle
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          set -e
+          mkdir -p ~/.ssh
+          echo "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+          GRADLE_FILE=$(ls app/build.gradle.kts app/build.gradle 2>/dev/null | head -n 1)
+          VERSION_CODE=$(grep -Eo 'versionCode[[:space:]=]+[0-9]+' "$GRADLE_FILE" | head -n 1 | grep -Eo '[0-9]+' || echo "1")
+          VERSION_NAME=$(grep -Eo 'versionName[[:space:]=]+"[^"]+"' "$GRADLE_FILE" | head -n 1 | sed -E 's/.*"([^"]+)"/\1/' || echo "1.0.0")
+          COMMIT_MSG=$(git log -1 --pretty=%s | tr '"' "'")
+
+          APK_PATH=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no "$APK_PATH" "$VPS_USER@$VPS_HOST:/var/www/ilaclama/ilaclama-latest.apk"
+
+          cat << EOV > version.json
+          {
+            "versionCode": $VERSION_CODE,
+            "versionName": "$VERSION_NAME",
+            "apkUrl": "https://fsconnect.com.tr/ilaclama/ilaclama-latest.apk",
+            "notes": "$COMMIT_MSG"
+          }
+          EOV
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no version.json "$VPS_USER@$VPS_HOST:/var/www/ilaclama/version.json"
