@@ -499,7 +499,7 @@ fun SahaAnaEkrani(voiceEngine: VoiceEngine) {
                 val loc = result.lastLocation ?: return
                 val yeni = LatLng(loc.latitude, loc.longitude)
                 mevcutKonum = yeni
-                if (loc.hasBearing() && loc.speed > 0.5f) {
+                if (loc.hasAccuracy() && loc.accuracy <= 15f && loc.hasBearing() && loc.hasSpeed() && loc.speed > 1.5f) {
                     aracBearing = loc.bearing.toDouble()
                 }
                 val konumGeo = """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[${yeni.longitude},${yeni.latitude}]},"properties":{"bearing":$aracBearing}}]}"""
