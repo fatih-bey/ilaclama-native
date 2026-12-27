@@ -124,6 +124,7 @@ class MainActivity : ComponentActivity() {
         voiceEngine = VoiceEngine(this)
 
         setContent {
+            AutoUpdateDialog(context = this@MainActivity)
             MaterialTheme(colorScheme = darkColorScheme()) {
                 SahaAnaEkrani(voiceEngine)
             }
